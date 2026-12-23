@@ -64,6 +64,7 @@ details.tree{margin:6px 0;padding:4px 8px;border:1px solid var(--bd);border-radi
 details.tree summary{cursor:pointer;font-weight:bold;font-size:14px}
 .tree-items{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .amend-banner{background:var(--badbg);border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:4px 8px;font-size:12.5px;margin:4px 0}
+.exc-box{background:var(--warnbg);border:1px solid var(--warn);color:var(--fg);border-radius:8px;padding:6px 10px;font-size:13px;margin:6px 0}.exc-box ul{margin:4px 0;padding-inline-start:18px}
 .def-box{background:var(--okbg);border-right:3px solid var(--ok);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
 .ref-box{background:var(--accbg);border-right:3px solid var(--acc);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
@@ -1295,9 +1296,10 @@ function quoteMatches(sourceText, quote) {
 
 function diagnoseAnswer(data, sources) {
   const modelInsufficient = Boolean(data?.insufficient);
-  if (!Array.isArray(data?.claims)) return { valid: [], rejected: [], modelInsufficient };
+  if (!Array.isArray(data?.claims)) return { valid: [], rejected: [], exceptions: [], modelInsufficient };
   const byKey = new Map(sources.map(source => [source.key, source]));
-  const valid = [], rejected = [];
+  const valid = [], rejected = [], exceptions = [];
+  const seenExc = new Set();
   for (const claim of data.claims.slice(0, 4)) {
     const source = byKey.get(claim?.source);
     if (!source || typeof claim.text !== 'string' || typeof claim.quote !== 'string') {
@@ -1323,7 +1325,70 @@ function diagnoseAnswer(data, sources) {
     }
     valid.push({ text, quote, source });
   }
-  return { valid, rejected, modelInsufficient };
+  if (Array.isArray(data?.exceptions)) {
+    for (const exc of data.exceptions.slice(0, 4)) {
+      const source = byKey.get(exc?.source);
+      if (!source || typeof exc?.quote !== 'string') continue;
+      const quote = exc.quote.trim();
+      const qn = quoteText(quote);
+      if (qn.length < 8 || quote.length > 560 || !quoteMatches(source.text, quote)) continue;
+      const dedupeKey = `${source.key}|${qn}`;
+      if (seenExc.has(dedupeKey)) continue;
+      // Skip if already quoted verbatim inside a verified claim for the same source.
+      if (valid.some(c => c.source.key === source.key && quoteText(c.quote).includes(qn))) continue;
+      seenExc.add(dedupeKey);
+      exceptions.push({ quote, source });
+    }
+  }
+  return { valid, rejected, exceptions, modelInsufficient };
+}
+
+/** Lite-CRAG deterministic guard: surface any exception/prohibition sentence in cited articles that the model skipped. */
+function findMissedExceptions(claims, modelExceptions, index, maxItems = 4) {
+  if (!index || !claims?.length) return [];
+  const citedSources = new Map();
+  const covered = new Map();
+  const addCovered = (key, str) => {
+    if (!covered.has(key)) covered.set(key, []);
+    const norm = quoteText(str);
+    if (norm) covered.get(key).push(norm);
+  };
+  for (const c of claims) {
+    citedSources.set(c.source.key, c.source);
+    addCovered(c.source.key, c.quote);
+    addCovered(c.source.key, c.text);
+  }
+  for (const e of modelExceptions || []) {
+    if (citedSources.has(e.source.key)) addCovered(e.source.key, e.quote);
+  }
+
+  const missed = [];
+  const seen = new Set();
+  for (const [key, source] of citedSources) {
+    const fullText = index.chunks[source.id]?.text || source.text || '';
+    const sents = splitSentencesFa(fullText);
+    const covList = covered.get(key) || [];
+    for (const sent of sents) {
+      if (!EXCEPTION_RE.test(sent)) continue;
+      const sNorm = quoteText(sent);
+      if (sNorm.length < 12) continue;
+      const sWords = sNorm.split(' ').filter(w => w.length >= 2 || /\d/.test(w));
+      const alreadyMentioned = covList.some(cv => {
+        if (cv.includes(sNorm) || sNorm.includes(cv)) return true;
+        if (sWords.length < 3) return false;
+        const cSet = new Set(cv.split(' '));
+        const hit = sWords.filter(w => cSet.has(w)).length;
+        return hit / sWords.length >= 0.7;
+      });
+      if (alreadyMentioned) continue;
+      const dk = `${key}|${sNorm}`;
+      if (seen.has(dk)) continue;
+      seen.add(dk);
+      missed.push({ source, sentence: sent });
+      if (missed.length >= maxItems) return missed;
+    }
+  }
+  return missed;
 }
 
 function validatedAnswer(data, sources) {
@@ -1836,7 +1901,16 @@ async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
     const data = await ragAnswer(question, sources, run.signal);
     if (!isCurrent()) return;
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    const { valid: claims, rejected, modelInsufficient } = diagnoseAnswer(data, sources);
+    const { valid: claims, rejected, exceptions, modelInsufficient } = diagnoseAnswer(data, sources);
+    const missedExc = findMissedExceptions(claims, exceptions, index);
+    const excHtml = exceptions.length
+      ? `<div class="exc-box"><b>⚠ استثنا / ممنوعیت ذکرشده توسط مدل:</b><ul>${exceptions.map(e =>
+          `<li>«${esc(e.quote)}» <span class="mut small">(${esc(e.source.label)})</span></li>`).join('')}</ul></div>`
+      : '';
+    const missedHtml = missedExc.length
+      ? `<div class="amend-banner"><b>⚠ قید / ممنوعیتِ جامانده در همین بند (تشخیص خودکار):</b><ul style="margin:4px 0;padding-inline-start:18px">${missedExc.map(m =>
+          `<li>«${esc(m.sentence)}» <span class="small">(${esc(m.source.label)})</span></li>`).join('')}</ul></div>`
+      : '';
     const reasonText = r => ({
       invalid_source: 'شمارهٔ منبع معتبر نبود',
       short_quote: 'نقل‌قول بیش از حد کوتاه بود',
@@ -1862,7 +1936,7 @@ async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
         `<li>${esc(text)}<details class="answer-source"><summary>${esc(source.label)}</summary><blockquote>${esc(quote)}</blockquote><p class="answer-full">${esc(index.chunks[source.id].text)}</p></details></li>`).join('') + '</ul>'
         : '<details><summary>بندهای بازیابی‌شده</summary>' +
           sources.slice(0, 4).map(source => `<p><b>${esc(source.label)}</b><br>${esc(index.chunks[source.id].text)}</p>`).join('') + '</details>') +
-      rejectedHtml +
+      excHtml + missedHtml + rejectedHtml +
       `<p class="mut small">زمان پاسخ مدل: ${secs} ثانیه (${sources.length.toLocaleString('fa')} بند بررسی شد)${note ? ' · ' + esc(note) : ''}</p>`;
   } catch (error) {
     if (isCurrent()) box.innerHTML = `<p class="err">${esc(error.message)}</p>`;

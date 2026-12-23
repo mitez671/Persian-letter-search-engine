@@ -3,7 +3,7 @@ import { docxBlocks } from './docx.js';
 import { chunkDoc } from './chunk.js';
 import { buildIndex, search, similar, snippet, parseSynonyms, highlightTerms, parseQuery, findRefs, parentOf, suggestSynonyms, prepQuery } from './search.js';
 import { tokens } from './text.js';
-import { semanticIds, rankSources, collectSources, diagnoseAnswer, ragStatus, ragControl, ragAnswer, ragQuery, ragFileKey, ragFileVectors } from './rag.js';
+import { semanticIds, rankSources, collectSources, diagnoseAnswer, findMissedExceptions, ragStatus, ragControl, ragAnswer, ragQuery, ragFileKey, ragFileVectors } from './rag.js';
 import {
   DEFAULT_FEATURES, buildRefGraph, detectAmendments, buildDefinitions, findDefinitionsFor,
   buildDocTree, detectConflicts, buildRuleCards, buildDoc2Query, rerankIds, normFaText,
@@ -460,7 +460,16 @@ async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
     const data = await ragAnswer(question, sources, run.signal);
     if (!isCurrent()) return;
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    const { valid: claims, rejected, modelInsufficient } = diagnoseAnswer(data, sources);
+    const { valid: claims, rejected, exceptions, modelInsufficient } = diagnoseAnswer(data, sources);
+    const missedExc = findMissedExceptions(claims, exceptions, index);
+    const excHtml = exceptions.length
+      ? `<div class="exc-box"><b>⚠ استثنا / ممنوعیت ذکرشده توسط مدل:</b><ul>${exceptions.map(e =>
+          `<li>«${esc(e.quote)}» <span class="mut small">(${esc(e.source.label)})</span></li>`).join('')}</ul></div>`
+      : '';
+    const missedHtml = missedExc.length
+      ? `<div class="amend-banner"><b>⚠ قید / ممنوعیتِ جامانده در همین بند (تشخیص خودکار):</b><ul style="margin:4px 0;padding-inline-start:18px">${missedExc.map(m =>
+          `<li>«${esc(m.sentence)}» <span class="small">(${esc(m.source.label)})</span></li>`).join('')}</ul></div>`
+      : '';
     const reasonText = r => ({
       invalid_source: 'شمارهٔ منبع معتبر نبود',
       short_quote: 'نقل‌قول بیش از حد کوتاه بود',
@@ -486,7 +495,7 @@ async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
         `<li>${esc(text)}<details class="answer-source"><summary>${esc(source.label)}</summary><blockquote>${esc(quote)}</blockquote><p class="answer-full">${esc(index.chunks[source.id].text)}</p></details></li>`).join('') + '</ul>'
         : '<details><summary>بندهای بازیابی‌شده</summary>' +
           sources.slice(0, 4).map(source => `<p><b>${esc(source.label)}</b><br>${esc(index.chunks[source.id].text)}</p>`).join('') + '</details>') +
-      rejectedHtml +
+      excHtml + missedHtml + rejectedHtml +
       `<p class="mut small">زمان پاسخ مدل: ${secs} ثانیه (${sources.length.toLocaleString('fa')} بند بررسی شد)${note ? ' · ' + esc(note) : ''}</p>`;
   } catch (error) {
     if (isCurrent()) box.innerHTML = `<p class="err">${esc(error.message)}</p>`;

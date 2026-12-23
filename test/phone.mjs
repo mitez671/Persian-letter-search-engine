@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { docxBlocks } from '../src/docx.js';
 import { chunkDoc } from '../src/chunk.js';
 import { buildIndex, findRefs, search } from '../src/search.js';
-import { collectSources, diagnoseAnswer, rankSources, semanticIds, validatedAnswer, vectorOf } from '../src/rag.js';
+import { collectSources, diagnoseAnswer, findMissedExceptions, rankSources, semanticIds, validatedAnswer, vectorOf } from '../src/rag.js';
 import { createPhoneServer } from '../phone/server.mjs';
 
 const question = 'حداکثر مهلت تمدید ضمانت‌نامهٔ آبی چقدر است؟';
@@ -50,6 +50,19 @@ const diag = diagnoseAnswer({ insufficient: false, claims: [
   { ...claim, quote: 'نقل‌قولی که اصلاً وجود ندارد.' },
 ] }, evidence);
 assert.deepEqual(diag.rejected.map(r => r.reason), ['number_mismatch', 'quote_mismatch']);
+const m41Text = 'ماده ۴۱. پرداخت تسهیلات به متقاضیان دارای کارت مباشرت با رضایت صاحب اصلی امکان‌پذیر است. لازم به ذکر است پرداخت همزمان تسهیلات برای یک موضوع فعالیت به صاحب پروانه کسب و دارنده کارت مباشرت مجاز نمی‌باشد.';
+const m41Src = [{ key: 1, id: 0, label: 'سیاست ۱۸ › ماده ۴۱', text: m41Text }];
+const m41Idx = { chunks: [{ text: m41Text }] };
+const m41Claim = { text: 'پرداخت تسهیلات امکان‌پذیر است.', source: 1, quote: 'پرداخت تسهیلات به متقاضیان دارای کارت مباشرت با رضایت صاحب اصلی امکان‌پذیر است.' };
+const missed1 = findMissedExceptions(diagnoseAnswer({ insufficient: false, claims: [m41Claim], exceptions: [] }, m41Src).valid, [], m41Idx);
+assert.equal(missed1.length, 1);
+assert.match(missed1[0].sentence, /مجاز نمی‌باشد/);
+const withExc = diagnoseAnswer({ insufficient: false, claims: [m41Claim], exceptions: [
+  { source: 1, quote: 'لازم به ذکر است پرداخت همزمان تسهیلات برای یک موضوع فعالیت به صاحب پروانه کسب و دارنده کارت مباشرت مجاز نمی‌باشد.' },
+  { source: 1, quote: 'استثنای ساختگی که در متن نیست.' },
+] }, m41Src);
+assert.equal(withExc.exceptions.length, 1);
+assert.equal(findMissedExceptions(withExc.valid, withExc.exceptions, m41Idx).length, 0);
 
 const fixture = process.argv[2];
 assert.ok(fixture, 'Pass the generated synthetic DOCX path.');

@@ -1,7 +1,7 @@
 // Hybrid retrieval and verification of evidence returned by the local model.
 import { parentOf } from './search.js';
 import { clean, toLatinDigits, tokens } from './text.js';
-import { selectSmartExcerpt, findDefinitionsFor, binaryShortlist, quantizeBinary } from './enhancements.js';
+import { selectSmartExcerpt, findDefinitionsFor, binaryShortlist, quantizeBinary, EXCEPTION_RE, splitSentencesFa } from './enhancements.js';
 
 export function vectorOf(values) {
   if (!Array.isArray(values) || !values.length || !values.every(Number.isFinite)) throw new Error('بردار مدل معتبر نیست.');
@@ -141,9 +141,10 @@ function quoteMatches(sourceText, quote) {
 
 export function diagnoseAnswer(data, sources) {
   const modelInsufficient = Boolean(data?.insufficient);
-  if (!Array.isArray(data?.claims)) return { valid: [], rejected: [], modelInsufficient };
+  if (!Array.isArray(data?.claims)) return { valid: [], rejected: [], exceptions: [], modelInsufficient };
   const byKey = new Map(sources.map(source => [source.key, source]));
-  const valid = [], rejected = [];
+  const valid = [], rejected = [], exceptions = [];
+  const seenExc = new Set();
   for (const claim of data.claims.slice(0, 4)) {
     const source = byKey.get(claim?.source);
     if (!source || typeof claim.text !== 'string' || typeof claim.quote !== 'string') {
@@ -169,7 +170,70 @@ export function diagnoseAnswer(data, sources) {
     }
     valid.push({ text, quote, source });
   }
-  return { valid, rejected, modelInsufficient };
+  if (Array.isArray(data?.exceptions)) {
+    for (const exc of data.exceptions.slice(0, 4)) {
+      const source = byKey.get(exc?.source);
+      if (!source || typeof exc?.quote !== 'string') continue;
+      const quote = exc.quote.trim();
+      const qn = quoteText(quote);
+      if (qn.length < 8 || quote.length > 560 || !quoteMatches(source.text, quote)) continue;
+      const dedupeKey = `${source.key}|${qn}`;
+      if (seenExc.has(dedupeKey)) continue;
+      // Skip if already quoted verbatim inside a verified claim for the same source.
+      if (valid.some(c => c.source.key === source.key && quoteText(c.quote).includes(qn))) continue;
+      seenExc.add(dedupeKey);
+      exceptions.push({ quote, source });
+    }
+  }
+  return { valid, rejected, exceptions, modelInsufficient };
+}
+
+/** Lite-CRAG deterministic guard: surface any exception/prohibition sentence in cited articles that the model skipped. */
+export function findMissedExceptions(claims, modelExceptions, index, maxItems = 4) {
+  if (!index || !claims?.length) return [];
+  const citedSources = new Map();
+  const covered = new Map();
+  const addCovered = (key, str) => {
+    if (!covered.has(key)) covered.set(key, []);
+    const norm = quoteText(str);
+    if (norm) covered.get(key).push(norm);
+  };
+  for (const c of claims) {
+    citedSources.set(c.source.key, c.source);
+    addCovered(c.source.key, c.quote);
+    addCovered(c.source.key, c.text);
+  }
+  for (const e of modelExceptions || []) {
+    if (citedSources.has(e.source.key)) addCovered(e.source.key, e.quote);
+  }
+
+  const missed = [];
+  const seen = new Set();
+  for (const [key, source] of citedSources) {
+    const fullText = index.chunks[source.id]?.text || source.text || '';
+    const sents = splitSentencesFa(fullText);
+    const covList = covered.get(key) || [];
+    for (const sent of sents) {
+      if (!EXCEPTION_RE.test(sent)) continue;
+      const sNorm = quoteText(sent);
+      if (sNorm.length < 12) continue;
+      const sWords = sNorm.split(' ').filter(w => w.length >= 2 || /\d/.test(w));
+      const alreadyMentioned = covList.some(cv => {
+        if (cv.includes(sNorm) || sNorm.includes(cv)) return true;
+        if (sWords.length < 3) return false;
+        const cSet = new Set(cv.split(' '));
+        const hit = sWords.filter(w => cSet.has(w)).length;
+        return hit / sWords.length >= 0.7;
+      });
+      if (alreadyMentioned) continue;
+      const dk = `${key}|${sNorm}`;
+      if (seen.has(dk)) continue;
+      seen.add(dk);
+      missed.push({ source, sentence: sent });
+      if (missed.length >= maxItems) return missed;
+    }
+  }
+  return missed;
 }
 
 export function validatedAnswer(data, sources) {
