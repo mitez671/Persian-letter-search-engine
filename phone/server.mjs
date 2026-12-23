@@ -64,7 +64,7 @@ const DEFAULT_CONFIG = {
   embeddingModel: 'Qwen3-Embedding-0.6B-Q8_0.gguf',
   ctxSize: 2048,
   threads: 4,
-  maxTokens: 350,
+  maxTokens: 550,
 };
 
 class RequestError extends Error {
@@ -115,7 +115,7 @@ async function modelRequest(port, path, body, signal, token) {
   catch { throw new RequestError(502, 'پاسخ سرویس محلی معتبر نیست.'); }
 }
 
-function queryPayload(body, maxTokens = 350) {
+function queryPayload(body, maxTokens = 550) {
   if (typeof body?.question !== 'string' || !body.question.trim() || body.question.length > 650
     || !Array.isArray(body.sources) || !body.sources.length || body.sources.length > 8
     || !body.sources.every((s, i) => s?.key === i + 1 && typeof s.label === 'string' && s.label.length <= 170
@@ -185,7 +185,7 @@ function createManager({ modelDir, configPath, llama, chatPort, embeddingPort, t
     const ctxAllowed = new Set([1024, 2048, 4096]);
     const ctx = ctxAllowed.has(Number(raw.ctxSize)) ? Number(raw.ctxSize) : config.ctxSize;
     const threads = Math.min(16, Math.max(1, Math.round(Number(raw.threads) || config.threads)));
-    const maxTokens = Math.min(800, Math.max(150, Math.round(Number(raw.maxTokens) || config.maxTokens)));
+    const maxTokens = Math.min(1024, Math.max(200, Math.round(Number(raw.maxTokens) || config.maxTokens)));
     return {
       chatEnabled: Boolean(raw.chatEnabled),
       chatModel: pickModel(raw.chatModel, config.chatModel, /^(?!.*embed)/i),
@@ -517,14 +517,34 @@ export function createPhoneServer({
           return reply(res, 200, { vectors: sorted.map(row => row.embedding) });
         }
         if (manager && !manager.getConfig().chatEnabled) throw new RequestError(503, 'هوش مصنوعی خاموش است. از تنظیمات روشنش کن.');
-        const maxTokens = manager ? manager.getConfig().maxTokens : 350;
+        const maxTokens = manager ? manager.getConfig().maxTokens : 550;
         const result = await modelRequest(chatPort, '/v1/chat/completions', queryPayload(body, maxTokens), abort.signal, token);
+        const choice = result?.choices?.[0];
+        const finishReason = choice?.finish_reason;
+        const raw = typeof choice?.message?.content === 'string' ? choice.message.content : '';
         try {
-          const content = result.choices[0].message.content;
-          const answer = JSON.parse(content);
-          if (!Array.isArray(answer?.claims) || typeof answer.insufficient !== 'boolean') throw new Error();
+          const cleaned = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^```(?:json)?\s*|\s*```$/gim, '').trim();
+          const candidates = [cleaned];
+          const first = cleaned.indexOf('{'), last = cleaned.lastIndexOf('}');
+          if (first >= 0 && last > first) candidates.push(cleaned.slice(first, last + 1));
+          let answer = null;
+          for (const c of candidates) {
+            if (!c) continue;
+            try { answer = JSON.parse(c); break; } catch { /* try next */ }
+          }
+          if (!answer || !Array.isArray(answer.claims)) throw new Error('missing_claims');
+          if (typeof answer.insufficient !== 'boolean') answer.insufficient = answer.claims.length === 0;
           return reply(res, 200, answer);
-        } catch { throw new RequestError(502, 'مدل جواب کامل و قابل بررسی تولید نکرد.'); }
+        } catch {
+          console.warn('[answer parse failed]', { finishReason, maxTokens, rawLen: raw.length, head: raw.slice(0, 120) });
+          if (finishReason === 'length') {
+            throw new RequestError(502, `پاسخ مدل قبل از تکمیل قطع شد (سقف ${maxTokens} توکن پر شد). در تنظیمات «حداکثر طول پاسخ» را بالاتر ببر.`);
+          }
+          if (!raw.trim()) {
+            throw new RequestError(502, 'مدل خروجی خالی برگرداند. دوباره امتحان کن یا مدل را در تنظیمات بررسی کن.');
+          }
+          throw new RequestError(502, 'مدل جواب کامل و قابل بررسی تولید نکرد.');
+        }
       } finally { busy.delete(path); }
     } catch (error) {
       if (!res.destroyed && !res.headersSent) reply(res, error.status || 500, { error: error.status ? error.message : 'خطای داخلی برنامهٔ محلی.' });

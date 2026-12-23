@@ -709,7 +709,7 @@ function aiPanelHtml() {
       <label class="ai-field">مدل معنایی<select id="aiEmbModel">${modelOptions('embedding', cfg.embeddingModel)}</select></label>
       <label class="ai-field">حافظهٔ کانتکست<select id="aiCtx">${optList([1024, 2048, 4096], cfg.ctxSize, ' توکن')}</select></label>
       <label class="ai-field">تعداد ترد CPU<select id="aiThreads">${optList([2, 4, 6, 8], cfg.threads)}</select></label>
-      <label class="ai-field">حداکثر طول پاسخ<select id="aiMaxTok">${optList([200, 350, 500], cfg.maxTokens, ' توکن')}</select></label>
+      <label class="ai-field">حداکثر طول پاسخ<select id="aiMaxTok">${optList([...new Set([350, 550, 800, Number(cfg.maxTokens) || 550])].sort((a, b) => a - b), cfg.maxTokens, ' توکن')}</select></label>
     </div>
     <div class="ai-row">
       <button class="pri" id="aiSave">اعمال و اجرا</button>
