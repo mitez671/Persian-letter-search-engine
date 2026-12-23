@@ -2,21 +2,22 @@
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>جستجو در بخشنامه‌ها</title>
 <style>
-:root{--bg:#f6f7f9;--fg:#15181e;--mut:#646d7d;--card:#fff;--bd:#e1e4e9;--acc:#1a56db;--accbg:#e8efff;--hit:#ffe58a;--ok:#0a7a4b;--warn:#b54708;--link:#1a0dab;--path:#0b6b3a}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--fg:#e7e9ee;--mut:#9aa3b2;--card:#171a20;--bd:#2a2f38;--acc:#7aa2ff;--accbg:#1b2540;--hit:#6b5600;--ok:#4ade80;--warn:#fbbf24;--link:#9db7ff;--path:#5fd39a}}
+:root{--bg:#f6f7f9;--fg:#15181e;--mut:#646d7d;--card:#fff;--bd:#e1e4e9;--acc:#1a56db;--accbg:#e8efff;--hit:#ffe58a;--ok:#0a7a4b;--okbg:#e7f8ef;--warn:#b54708;--warnbg:#fff6e5;--bad:#b42318;--badbg:#fee4e2;--link:#1a0dab;--path:#0b6b3a}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--fg:#e7e9ee;--mut:#9aa3b2;--card:#171a20;--bd:#2a2f38;--acc:#7aa2ff;--accbg:#1b2540;--hit:#6b5600;--ok:#4ade80;--okbg:#132a1d;--warn:#fbbf24;--warnbg:#2e2208;--bad:#f87171;--badbg:#331414;--link:#9db7ff;--path:#5fd39a}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.85 Vazirmatn,Tahoma,sans-serif}
 button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:8px;padding:3px 10px}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.5;cursor:default}
+button.auto-btn{background:linear-gradient(135deg,var(--acc),#0b6b3a);border:0;color:#fff;font-weight:bold;padding:7px 16px;border-radius:10px}
 a{color:var(--link)}
-.wrap{max-width:860px;margin:0 auto;padding:0 14px}
+.wrap{max-width:920px;margin:0 auto;padding:0 14px}
 header{background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
 header .wrap{display:flex;gap:8px;align-items:center;padding-top:8px;padding-bottom:8px;flex-wrap:wrap}
 header .logo{font-weight:bold;white-space:nowrap;cursor:pointer}
-.sbox{flex:1;min-width:220px;display:flex;border:1px solid var(--bd);border-radius:24px;background:var(--bg);overflow:hidden}
+.sbox{flex:1;min-width:200px;display:flex;border:1px solid var(--bd);border-radius:24px;background:var(--bg);overflow:hidden}
 .sbox input{flex:1;border:0;background:transparent;color:var(--fg);font:inherit;padding:7px 14px;outline:none;min-width:0}
 .sbox button{border:0;border-radius:0;background:transparent;padding:0 14px}
 body.home header{display:none}
-.hero{text-align:center;padding:12vh 0 4vh}.hero h1{font-size:26px;margin:0 0 6px}.hero .sbox{max-width:640px;margin:18px auto 10px}
+.hero{text-align:center;padding:10vh 0 4vh}.hero h1{font-size:26px;margin:0 0 6px}.hero .sbox{max-width:640px;margin:18px auto 10px}
 .hero .sbox input{padding:11px 18px;font-size:16px}
 .mut{color:var(--mut)}.small{font-size:12.5px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
@@ -29,25 +30,51 @@ body.home header{display:none}
 .res .snip{overflow-wrap:anywhere}.res .full{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin:6px 0}
 .res .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}.res .acts button{font-size:12px;padding:1px 9px}
 .ctx{white-space:pre-wrap;color:var(--mut);border-right:3px solid var(--bd);padding-right:8px;margin:6px 0;font-size:14px}
-.tag{font-size:11px;border-radius:4px;padding:0 6px;margin-inline-start:4px;border:1px solid var(--bd);color:var(--mut)}.tag.f{color:var(--warn);border-color:var(--warn)}
+.tag{font-size:11px;border-radius:4px;padding:0 6px;margin-inline-start:4px;border:1px solid var(--bd);color:var(--mut)}
+.tag.f{color:var(--warn);border-color:var(--warn);background:var(--warnbg)}
+.tag.bad{color:var(--bad);border-color:var(--bad);background:var(--badbg)}
+.tag.ok{color:var(--ok);border-color:var(--ok);background:var(--okbg)}
 .sim{font-size:12px;font-weight:bold;color:var(--ok);margin-inline-start:6px}
 mark{background:var(--hit);color:inherit;border-radius:3px;padding:0 1px}
 .panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:12px 0}
 .panel h3{margin:0 0 6px;font-size:16px}
 .drop{border:2px dashed var(--bd);border-radius:12px;padding:18px;text-align:center;margin:10px 0}.drop.over{border-color:var(--acc);background:var(--accbg)}
-.files .f{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd);font-size:14px}.files .f span:first-child{flex:1;overflow-wrap:anywhere}
-.bar{height:4px;background:var(--bd);border-radius:2px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+.files .f{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd);font-size:14px;flex-wrap:wrap}.files .f span:first-child{flex:1;overflow-wrap:anywhere}
+.bar{height:5px;background:var(--bd);border-radius:3px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
 textarea{width:100%;font:13px/1.8 inherit;font-family:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px}
 .more{display:block;margin:14px auto}
 .err{color:var(--warn)}
 .fix{font-size:14px;margin:8px 0 2px}.fix b{color:var(--link)}
+.answer-claims{padding-inline-start:20px;margin:8px 0}.answer-claims li+li{margin-top:10px}
+.answer-source{margin-top:4px;color:var(--path)}.answer-source summary{cursor:pointer;overflow-wrap:anywhere}
+.answer-source blockquote{margin:8px 0;padding-inline-start:9px;border-inline-start:3px solid var(--bd);color:var(--fg)}
+.answer-full{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--fg);font-size:13px}
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin:10px 0}
+.feat-item{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);cursor:pointer;font-size:13.5px}
+.feat-item input{margin-top:5px}
+.feat-item b{display:block;font-size:14px}
+.table-wrap{overflow-x:auto;margin:8px 0}
+table.cards{width:100%;border-collapse:collapse;font-size:13px}
+table.cards th,table.cards td{border:1px solid var(--bd);padding:6px 8px;text-align:right;vertical-align:top}
+table.cards th{background:var(--bg);white-space:nowrap}
+.diff-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+@media(max-width:640px){.diff-pair{grid-template-columns:1fr}}
+.diff-box{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px;font-size:13px}
+details.tree{margin:6px 0;padding:4px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
+details.tree summary{cursor:pointer;font-weight:bold;font-size:14px}
+.tree-items{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.amend-banner{background:var(--badbg);border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:4px 8px;font-size:12.5px;margin:4px 0}
+.def-box{background:var(--okbg);border-right:3px solid var(--ok);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
+.ref-box{background:var(--accbg);border-right:3px solid var(--acc);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 </style></head><body class="home">
 <header><div class="wrap"><span class="logo" id="goHome">🔎 بخشنامه‌ها</span>
   <form class="sbox" id="f2"><input id="q2" placeholder="جستجو در بخشنامه‌ها…" autocomplete="off"><button aria-label="جستجو">🔎</button></form>
-  <button id="filesBtn2" title="فایل‌ها">📁</button><button id="setBtn2" title="تنظیمات">⚙</button></div></header>
+  <button id="toolsBtn2" title="ابزارهای هوشمند">⚡</button><button id="filesBtn2" title="فایل‌ها">📁</button><button id="setBtn2" title="تنظیمات">⚙</button></div></header>
 <main class="wrap" id="main"></main>
 <input type="file" id="pick" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
 <input type="file" id="pickDir" webkitdirectory directory multiple hidden>
+<input type="file" id="pickDoc2Query" accept=".json,application/json" hidden>
 <script>
 (() => {
 'use strict';
@@ -226,7 +253,10 @@ function chunkDoc(file, blocks) {
   for (const it of items) {
     if (it.type === 'table') {
       flush();
-      const rows = it.rows.map(r => r.map(c => fixRtl(clean(c))).reverse());   // ستون‌ها در فایل راست‌به‌چپ ذخیره شده‌اند
+      const rawRows = it.rows.map(r => r.map(c => fixRtl(clean(c))));
+      const h0 = rawRows[0] || [];
+      const looksReversed = h0.length >= 2 && (/^صفحه$/.test(h0[0]) || /^ردیف$/.test(h0[h0.length - 1]));
+      const rows = looksReversed ? rawRows.map(r => [...r].reverse()) : rawRows;   // فقط اگر جدول وارونه بود برعکس می‌شود
       const head = rows[0];
       const isHead = head.every(c => c && c.length < 40 && !/^[\d٠-٩۰-۹]+$/.test(c));
       if (isHead && head.some(c => /^صفحه$/.test(c))) continue;                  // جدول فهرست مطالب
@@ -692,35 +722,669 @@ async function suggestSynonyms(ix, synonyms = new Map(), { minSim = 0.4, onProgr
 }
 
 
+// ===== enhancements.js
+// قابلیت‌های هوشمند جستجوی بخشنامه‌ها: گراف ارجاع، ناسخ/منسوخ، تزریق تعریف، Doc2Query، کشف تعارض، کارت حکم،
+// برش هوشمند جمله‌های استثنا، فهرست درختی (PageIndex-style)، کوانتیزه‌سازی باینری و بازرتبه‌بندی محلی.
+
+
+const DEFAULT_FEATURES = {
+  refGraph: true,      // گراف ارجاع‌ها (GraphRAG سبک)
+  amendments: true,    // نقشهٔ ناسخ و منسوخ (با تأیید کاربر)
+  definitions: true,   // تزریق تعریف اصطلاحات
+  doc2query: true,     // سؤال‌سازی معکوس (Doc2Query)
+  conflicts: true,     // کشف تعارض عددی بین بندها
+  ruleCards: true,     // کارت حکم (موضوع/شرط/سقف/استثنا/مرجع)
+  smartExcerpt: true,  // حفظ جمله‌های استثنا («مگر…») هنگام ارسال به مدل
+  treeIndex: true,     // فهرست درختی سند (سبک PageIndex)
+  contextChunk: true,  // غنی‌سازی زمینهٔ بند (Contextual / Late-style)
+  binaryQuant: true,   // کوتاه‌سازی Matryoshka + کوانتیزه‌سازی باینری
+  reranker: true,      // بازرتبه‌بندی محلی کاندیداها
+};
+
+const EXCEPTION_RE = /(?:مگر(?:\s+اینکه|\s+آنکه|\s+در|\s+با)?|به‌?جز|به\s+استثنای|استثنا|جز\s+در\s+موارد|در\s+غیر\s+این\s+صورت|صرفاً|فقط\s+در\s+صورت|مشروط\s+بر)/;
+const CONDITION_RE = /(?:در\s+صورت(?:ی\s+که)?|مشروط\s+بر|اگر|چنانچه|به\s+شرط|مادامی\s+که|در\s+مواردی\s+که|منوط\s+به)/;
+const CAP_NUM_RE = /\d+(?:[.٫٬,،/\-]\d+)*(?:\s*(?:درصد|در\s+صد|[%٪]|ریال|تومان|روز|ماه|سال|ساعت|هفته|میلیارد|میلیون|هزار))?/;
+const AUTHORITY_RE = /(?:مصوب|هی[ئا]ت\s+مدیره|هی[ئا]ت\s+عامل|بانک\s+مرکزی|شورای\s+پول\s+و\s+اعتبار|کمیته(?:\s+[\u0600-\u06FF]+){1,3}|مدیریت\s+کل(?:\s+[\u0600-\u06FF]+){1,2}|کمیسیون\s+[\u0600-\u06FF]+|بخشنامه\s+شماره\s*[\d٠-٩۰-۹/\-]+)/;
+const AMEND_RE = /(جایگزین\s+می‌?شود|جایگزین\s+می‌?گردد|اصلاح\s+شد|اصلاح\s+می‌?شود|اصلاح\s+می‌?گردد|ملغی\s+است|ملغی\s+می‌?شود|ملغی\s+می‌?گردد|لغو\s+می‌?شود|لغو\s+می‌?گردد|منسوخ\s+است|حذف\s+می‌?شود|حذف\s+می‌?گردد|به\s+شرح\s+زیر\s+تغییر\s+می‌?یابد|تغییر\s+یافت|مکان‌?جایگزین)/;
+const REF_MENTION_RE = /(?:(?:موضوع|مفاد|مقررات|حکم|مندرج\s+در|مذکور\s+در|مطابق|طبق|برابر|ذیل|بندهای|در)\s+)?((?:تبصره\s*[\d٠-٩۰-۹]+\s+)?(?:بند\s*[\d٠-٩۰-۹]+\s+)?ماده\s*[\d٠-٩۰-۹]+|(?:تبصره|بند)\s*[\d٠-٩۰-۹]+)/g;
+
+function normFaText(s) {
+  return toLatinDigits(clean(s)).replace(/\u200c/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function extractQuantitiesNorm(text) {
+  const t = normFaText(text);
+  const re = /\d+(?:[.٫٬,،/\-]\d+)*(?:\s*(?:درصد|در\s+صد|[%٪]|ریال|تومان|روز|ماه|سال|ساعت|هفته|میلیارد|میلیون|هزار))?/g;
+  return [...t.matchAll(re)].map(m => m[0].replace(/[٬,،\s]/g, '').replace('٫', '.').replace(/[٪%]/g, 'درصد'));
+}
+
+function splitSentencesFa(text) {
+  return String(text || '').split(/(?<=[.!?؟؛\n])\s+/).map(s => s.trim()).filter(Boolean);
+}
+
+/** برش هوشمند بند: جمله‌های مرتبط با سؤال + جمله‌های استثنا («مگر…»، «به‌جز…») را حفظ می‌کند */
+function selectSmartExcerpt(text, queryTerms = [], maxLen = 560) {
+  const raw = String(text || '').trim();
+  if (raw.length <= maxLen) return raw;
+  const sents = splitSentencesFa(raw);
+  if (sents.length <= 1) return raw.slice(0, maxLen).replace(/\s+\S*$/, '').trim();
+  const qSet = new Set(queryTerms);
+  const scored = sents.map((s, idx) => {
+    const tks = tokens(s, { pairs: false });
+    let score = 0;
+    if (idx === 0) score += 2.2;
+    for (const tk of tks) if (qSet.has(tk)) score += 3;
+    if (EXCEPTION_RE.test(s)) score += 5.5;
+    if (CONDITION_RE.test(s)) score += 1.8;
+    if (CAP_NUM_RE.test(normFaText(s))) score += 1.4;
+    if (/^تبصره\s/.test(normFaText(s))) score += 2.5;
+    return { idx, s, score, isExc: EXCEPTION_RE.test(s) };
+  });
+
+  const picked = new Set();
+  let used = 0;
+  const tryAdd = item => {
+    if (picked.has(item.idx)) return false;
+    const cost = item.s.length + (picked.size ? 1 : 0);
+    if (used + cost > maxLen) return false;
+    picked.add(item.idx);
+    used += cost;
+    return true;
+  };
+
+  // اول جملهٔ ابتدایی، بعد استثناها، سپس مرتبط‌ترین جمله‌ها
+  tryAdd(scored[0]);
+  scored.filter(x => x.isExc).sort((a, b) => b.score - a.score).forEach(tryAdd);
+  scored.slice().sort((a, b) => b.score - a.score).forEach(tryAdd);
+
+  if (!picked.size) return raw.slice(0, maxLen).replace(/\s+\S*$/, '').trim();
+  const ordered = [...picked].sort((a, b) => a - b);
+  let out = '';
+  for (let i = 0; i < ordered.length; i++) {
+    if (i > 0 && ordered[i] > ordered[i - 1] + 1) out += ' … ';
+    else if (i > 0) out += ' ';
+    out += sents[ordered[i]];
+  }
+  return out.length > maxLen ? out.slice(0, maxLen).replace(/\s+\S*$/, '').trim() : out;
+}
+
+function parseRefSpec(raw) {
+  const t = normFaText(raw);
+  const madeh = t.match(/ماده\s*(\d+)/);
+  const tab = t.match(/تبصره\s*(\d+)/);
+  const band = t.match(/بند\s*(\d+)/);
+  if (tab && madeh) return { kind: 'تبصره', n: +tab[1], parent: +madeh[1], text: t };
+  if (band && madeh) return { kind: 'بند', n: +band[1], parent: +madeh[1], text: t };
+  if (madeh) return { kind: 'ماده', n: +madeh[1], parent: null, text: t };
+  if (tab) return { kind: 'تبصره', n: +tab[1], parent: null, text: t };
+  if (band) return { kind: 'بند', n: +band[1], parent: null, text: t };
+  return null;
+}
+
+/** ۱) گراف ارجاع‌ها: GraphRAG سبک و بدون مدل */
+function buildRefGraph(index) {
+  const outgoing = new Map();
+  const incoming = new Map();
+  if (!index) return { outgoing, incoming };
+
+  for (let id = 0; id < index.chunks.length; id++) {
+    const c = index.chunks[id];
+    const norm = normFaText(c.text);
+    const seenTargets = new Set();
+    const edges = [];
+    for (const m of norm.matchAll(REF_MENTION_RE)) {
+      const label = m[1].trim();
+      const spec = parseRefSpec(label);
+      if (!spec) continue;
+      // ارجاع‌های درون‌سندی را در اولویت قرار می‌دهیم
+      const hits = findRefs(index, spec, []).filter(h => h.id !== id);
+      const sameFile = hits.filter(h => index.chunks[h.id].file === c.file);
+      const chosen = (sameFile.length ? sameFile : hits).slice(0, 2);
+      if (!chosen.length) continue;
+      const targets = [];
+      for (const h of chosen) {
+        if (seenTargets.has(h.id)) continue;
+        seenTargets.add(h.id);
+        targets.push(h.id);
+        if (!incoming.has(h.id)) incoming.set(h.id, []);
+        if (!incoming.get(h.id).includes(id)) incoming.get(h.id).push(id);
+      }
+      if (targets.length) edges.push({ label, targets });
+    }
+    if (edges.length) outgoing.set(id, edges);
+  }
+  return { outgoing, incoming };
+}
+
+/** ۲) نقشهٔ ناسخ و منسوخ: پیدا کردن کاندیداهای اصلاح/جایگزینی/لغو برای تأیید کاربر */
+function detectAmendments(index) {
+  if (!index) return [];
+  const items = [];
+  const seen = new Set();
+  for (let id = 0; id < index.chunks.length; id++) {
+    const c = index.chunks[id];
+    const sents = splitSentencesFa(c.text);
+    for (const s of sents) {
+      const m = s.match(AMEND_RE);
+      if (!m) continue;
+      const norm = normFaText(s);
+      const kind = /ملغی|لغو|منسوخ/.test(m[1]) ? 'لغو / منسوخ'
+        : /جایگزین/.test(m[1]) ? 'جایگزینی'
+        : /حذف/.test(m[1]) ? 'حذف'
+        : 'اصلاح';
+      const refs = [...norm.matchAll(REF_MENTION_RE)].map(x => parseRefSpec(x[1])).filter(Boolean);
+      const targets = [];
+      for (const spec of refs) {
+        for (const h of findRefs(index, spec, []).slice(0, 3)) {
+          if (h.id !== id && !targets.includes(h.id)) targets.push(h.id);
+        }
+      }
+      if (!targets.length) {
+        // اگر ارجاع مستقیم عددی نداشت، یک کاندیدای عمومی ثبت می‌شود
+        const key = `${id}:general:${kind}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        items.push({ key, fromId: id, targetId: null, kind, excerpt: s.slice(0, 220), label: m[1] });
+      } else {
+        for (const targetId of targets) {
+          const key = `${id}->${targetId}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          items.push({ key, fromId: id, targetId, kind, excerpt: s.slice(0, 220), label: m[1] });
+        }
+      }
+    }
+  }
+  return items;
+}
+
+/** ۳) استخراج و تزریق تعریف اصطلاحات */
+function buildDefinitions(index) {
+  if (!index) return [];
+  const defs = [];
+  const seen = new Set();
+  for (let id = 0; id < index.chunks.length; id++) {
+    const c = index.chunks[id];
+    const t = clean(c.text);
+    let term = '', body = '';
+    const m1 = t.match(/^([^:؛.،\n]{2,35}):\s+(.{8,})$/s);
+    const m2 = t.match(/منظور\s+از\s+([^:؛.،\n]{2,40})\s+(?:عبارت\s+است\s+از|یعنی)\s+(.{8,})/s);
+    if (c.kind === 'def' && m1) { term = m1[1].trim(); body = m1[2].trim(); }
+    else if (m2) { term = m2[1].trim(); body = m2[2].trim(); }
+    else if (m1 && /تعریف|تعاریف|مفاهیم/.test(c.path || '')) { term = m1[1].trim(); body = m1[2].trim(); }
+    if (!term || term.length < 2 || /^(ماده|تبصره|بند|توجه|تذکر|نکته|مثال)/.test(term)) continue;
+    const key = normFaText(term);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    defs.push({ id, term, key, text: body.slice(0, 260), file: c.file });
+  }
+  return defs.sort((a, b) => b.key.length - a.key.length);
+}
+
+function findDefinitionsFor(text, defs, selfId = -1, max = 3) {
+  if (!defs?.length || !text) return [];
+  const norm = ' ' + normFaText(text) + ' ';
+  const out = [];
+  for (const d of defs) {
+    if (d.id === selfId || d.key.length < 3) continue;
+    if (norm.includes(' ' + d.key + ' ') || norm.includes(d.key)) {
+      out.push(d);
+      if (out.length >= max) break;
+    }
+  }
+  return out;
+}
+
+/** ۴) فهرست درختی سند (سبک PageIndex) */
+function buildDocTree(index) {
+  if (!index) return [];
+  const byFile = new Map();
+  for (let id = 0; id < index.chunks.length; id++) {
+    const c = index.chunks[id];
+    if (!byFile.has(c.file)) byFile.set(c.file, { file: c.file, count: 0, sections: new Map() });
+    const fNode = byFile.get(c.file);
+    fNode.count++;
+    const secKey = c.path || 'متن اصلی';
+    if (!fNode.sections.has(secKey)) fNode.sections.set(secKey, { path: secKey, firstId: id, items: [] });
+    fNode.sections.get(secKey).items.push({ id, ref: c.ref || (c.kind === 'table' ? 'ردیف جدول' : c.kind === 'def' ? 'تعریف' : 'بند'), kind: c.kind });
+  }
+  return [...byFile.values()].map(f => ({
+    file: f.file,
+    count: f.count,
+    sections: [...f.sections.values()],
+  }));
+}
+
+/** ۵) کشف تعارض عددی بین بندهای خیلی مشابه */
+function detectConflicts(index, { minSim = 0.34, maxPairs = 40 } = {}) {
+  if (!index) return [];
+  const out = [];
+  const seen = new Set();
+  const limit = Math.min(index.chunks.length, 320);
+  for (let id = 0; id < limit; id++) {
+    const c = index.chunks[id];
+    if (c.form) continue;
+    const numsA = extractQuantitiesNorm(c.text);
+    if (!numsA.length) continue;
+    const sims = similar(index, id, { top: 6 });
+    for (const r of sims) {
+      if (r.sim < minSim || r.id === id) continue;
+      const b = index.chunks[r.id];
+      if (b.form) continue;
+      const pairKey = id < r.id ? `${id}|${r.id}` : `${r.id}|${id}`;
+      if (seen.has(pairKey)) continue;
+      const numsB = extractQuantitiesNorm(b.text);
+      if (!numsB.length) continue;
+      const setA = new Set(numsA), setB = new Set(numsB);
+      const onlyA = [...setA].filter(x => !setB.has(x));
+      const onlyB = [...setB].filter(x => !setA.has(x));
+      if (!onlyA.length && !onlyB.length) continue;
+      // هر دو عدد فقط اگر حداقل یک واحد/عدد غیربدیهی فرق داشت
+      seen.add(pairKey);
+      out.push({
+        a: id,
+        b: r.id,
+        sim: r.sim,
+        crossFile: c.file !== b.file,
+        onlyA: onlyA.slice(0, 5),
+        onlyB: onlyB.slice(0, 5),
+      });
+    }
+  }
+  return out.sort((x, y) => (y.crossFile - x.crossFile) || (y.sim - x.sim)).slice(0, maxPairs);
+}
+
+/** ۶) کارت حکم: استخراج موضوع، شرط، سقف، استثنا، مرجع تصویب */
+function buildRuleCards(index) {
+  if (!index) return [];
+  const cards = [];
+  for (let id = 0; id < index.chunks.length; id++) {
+    const c = index.chunks[id];
+    if (c.form) continue;
+    const t = normFaText(c.text);
+    const hasCap = /(?:حداکثر|حداقل|سقف|مهلت|تا\s+\d|نباید\s+بیش|کمتر\s+از|درصد|روز|ماه|سال|ریال|تومان|میلیارد|میلیون)/.test(t);
+    const hasCond = CONDITION_RE.test(c.text);
+    const hasExc = EXCEPTION_RE.test(c.text);
+    if (!hasCap && !hasExc && c.kind !== 'clause' && c.kind !== 'table') continue;
+    const sents = splitSentencesFa(c.text);
+    const topic = [c.ref, c.path ? c.path.split(' ← ').pop() : '', sents[0]?.slice(0, 55)].filter(Boolean).join(' — ');
+    const condition = sents.find(s => CONDITION_RE.test(s)) || '';
+    const capMatches = extractQuantitiesNorm(c.text).filter(q => /[0-9]/.test(q)).slice(0, 4);
+    const exception = sents.filter(s => EXCEPTION_RE.test(s)).join(' ').slice(0, 180);
+    const authMatch = c.text.match(AUTHORITY_RE);
+    cards.push({
+      id,
+      file: c.file,
+      ref: c.ref || (c.kind === 'table' ? 'جدول' : 'بند'),
+      topic: topic.slice(0, 90),
+      condition: condition.slice(0, 160),
+      cap: capMatches.join('، ') || '—',
+      exception: exception || '—',
+      authority: authMatch ? authMatch[0] : '—',
+    });
+  }
+  return cards;
+}
+
+/** ۷) سؤال‌سازی معکوس (Doc2Query) با فیلتر رفت‌وبرگشتی روی جستجو */
+function buildDoc2Query(index, searchFn, { maxChunks = 150, perChunk = 3, customMap = null } = {}) {
+  if (!index || typeof searchFn !== 'function') return [];
+  const entries = [];
+  const limit = Math.min(index.chunks.length, maxChunks);
+
+  for (let id = 0; id < limit; id++) {
+    const c = index.chunks[id];
+    if (c.form || c.text.length < 30) continue;
+    const candidates = [];
+    if (customMap && customMap[id]) candidates.push(...customMap[id]);
+    const topic = (c.ref || c.path || c.text.split(/[.:؛\n]/)[0]).slice(0, 45).trim();
+    const nums = extractQuantitiesNorm(c.text);
+    if (/مهلت|مدت/.test(c.text)) candidates.push(`مهلت ${topic} چند روز است؟`);
+    if (/سقف|حداکثر|مبلغ|ریال|تومان|میلیارد|میلیون/.test(c.text) || nums.some(n => /درصد|ریال|تومان/.test(n))) candidates.push(`سقف ${topic} چقدر است؟`);
+    if (CONDITION_RE.test(c.text)) candidates.push(`شرط ${topic} چیست؟`);
+    if (EXCEPTION_RE.test(c.text)) candidates.push(`استثنای ${topic} چیست؟`);
+    if (!candidates.length) candidates.push(`حکم ${topic} چیست؟`);
+
+    const unique = [...new Set(candidates)].slice(0, perChunk + 1);
+    let kept = 0;
+    for (const q of unique) {
+      if (kept >= perChunk) break;
+      const top = searchFn(q).slice(0, 5);
+      if (top.some(r => r.id === id)) {
+        entries.push({ id, question: q, verified: true, file: c.file, ref: c.ref || '' });
+        kept++;
+      }
+    }
+  }
+  return entries;
+}
+
+/** ۸) کوتاه‌سازی Matryoshka + کوانتیزه‌سازی باینری (۱ بیت به ازای هر بعد) */
+function quantizeBinary(vec, dims = 256) {
+  const n = Math.min(vec.length, dims);
+  const words = new Uint32Array(Math.ceil(n / 32));
+  for (let i = 0; i < n; i++) {
+    if (vec[i] > 0) words[i >>> 5] |= (1 << (i & 31));
+  }
+  return words;
+}
+
+function popcount32(x) {
+  x -= (x >>> 1) & 0x55555555;
+  x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+  return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
+}
+
+function hammingDistance(a, b) {
+  const len = Math.min(a.length, b.length);
+  let dist = 0;
+  for (let i = 0; i < len; i++) dist += popcount32(a[i] ^ b[i]);
+  return dist;
+}
+
+function binaryShortlist(queryVec, binVectors, fullVectors, shortlistSize = 48, topK = 16) {
+  const qBin = quantizeBinary(queryVec, queryVec.length);
+  const approx = [];
+  for (let i = 0; i < binVectors.length; i++) {
+    const [id, bVec] = binVectors[i];
+    approx.push({ id, idx: i, dist: hammingDistance(qBin, bVec) });
+  }
+  approx.sort((a, b) => a.dist - b.dist);
+  const candidates = approx.slice(0, shortlistSize);
+  const rescored = [];
+  for (const c of candidates) {
+    const [, fVec] = fullVectors[c.idx];
+    if (!fVec || fVec.length !== queryVec.length) continue;
+    let score = 0;
+    for (let j = 0; j < queryVec.length; j++) score += queryVec[j] * fVec[j];
+    if (score > 0) rescored.push({ id: c.id, score });
+  }
+  return rescored.sort((a, b) => b.score - a.score).slice(0, topK).map(r => r.id);
+}
+
+/** ۹) بازرتبه‌بندی محلی سبک (ترکیب تطابق دقیق، نزدیکی کلمات، مسیر عنوان و استثنا) */
+function rerankIds(index, query, ids, { doc2queryList = null } = {}) {
+  if (!index || !ids?.length) return ids || [];
+  const qNorm = normFaText(query);
+  const qTerms = tokens(query, { pairs: false });
+  const qSet = new Set(qTerms);
+  const asksException = /مگر|استثنا|به\s*جز|جز/.test(qNorm);
+  const asksCap = /سقف|حداکثر|حداقل|چقدر|چند|مهلت|مدت|نرخ|درصد/.test(qNorm);
+
+  const d2qBonus = new Set();
+  if (doc2queryList?.length) {
+    for (const item of doc2queryList) {
+      const simTerms = tokens(item.question, { pairs: false }).filter(t => qSet.has(t)).length;
+      if (simTerms >= Math.max(2, Math.floor(qTerms.length * 0.6))) d2qBonus.add(item.id);
+    }
+  }
+
+  return [...ids].map((id, rank) => {
+    const c = index.chunks[id];
+    if (!c) return { id, score: -1 };
+    let score = 1 / (1 + rank * 0.18);
+    const tks = new Set(tokens(c.text, { pairs: false }));
+    let hit = 0;
+    for (const t of qTerms) if (tks.has(t)) hit++;
+    if (qTerms.length) score += (hit / qTerms.length) * 0.9;
+    const pTks = new Set(tokens(c.path || '', { pairs: false }));
+    for (const t of qTerms) if (pTks.has(t)) score += 0.18;
+    if (asksException && EXCEPTION_RE.test(c.text)) score += 0.35;
+    if (asksCap && CAP_NUM_RE.test(normFaText(c.text))) score += 0.25;
+    if (d2qBonus.has(id)) score += 0.4;
+    if (c.form) score *= 0.65;
+    return { id, score };
+  }).sort((a, b) => b.score - a.score).map(x => x.id);
+}
+
+// ===== rag.js
+// Hybrid retrieval and verification of evidence returned by the local model.
+
+
+
+function vectorOf(values) {
+  if (!Array.isArray(values) || !values.length || !values.every(Number.isFinite)) throw new Error('بردار مدل معتبر نیست.');
+  const vector = Float32Array.from(values.slice(0, 256));
+  const length = Math.hypot(...vector);
+  if (!length || !Number.isFinite(length)) throw new Error('بردار مدل معتبر نیست.');
+  return vector.map(value => value / length);
+}
+
+function semanticIds(vector, vectors, { useBinary = false } = {}) {
+  if (useBinary && vectors.length >= 24) {
+    const binVectors = vectors.map(([id, v]) => [id, quantizeBinary(v, vector.length)]);
+    return binaryShortlist(vector, binVectors, vectors, Math.min(64, vectors.length), 16);
+  }
+  const ranked = [];
+  for (const [id, other] of vectors) {
+    if (other?.length !== vector.length) continue;
+    let score = 0;
+    for (let i = 0; i < vector.length; i++) score += vector[i] * other[i];
+    if (score > 0) ranked.push({ id, score });
+  }
+  return ranked.sort((a, b) => b.score - a.score).slice(0, 16).map(r => r.id);
+}
+
+function rankSources(direct, keyword, semantic) {
+  const scores = new Map();
+  for (const list of [keyword, semantic]) {
+    list.slice(0, 20).forEach((id, rank) => scores.set(id, (scores.get(id) || 0) + 1 / (15 + rank)));
+  }
+  const fused = [...scores].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  return [...new Set([...direct, ...fused])];
+}
+
+function sourceLabel(chunk) {
+  return [chunk.file, chunk.path, chunk.ref || (chunk.kind === 'table' ? 'ردیف جدول' : '')].filter(Boolean).join(' › ');
+}
+
+function collectSources(index, ranked, includeSiblings = true, opts = {}) {
+  const {
+    query = '',
+    smartExcerpt = true,
+    refGraph = null,
+    definitions = null,
+    amendmentNotes = null, // Map<targetId, string> فقط موارد تأییدشدهٔ کاربر
+  } = opts || {};
+  const qTerms = query ? tokens(query, { pairs: false }) : [];
+  const sources = [], neighbors = [], refLinked = [], defLinked = [], top = ranked.slice(0, 2);
+  const seen = new Set();
+
+  for (const id of top) {
+    const chunk = index.chunks[id];
+    if (!chunk) continue;
+    const parent = parentOf(index, id);
+    const sameSection = parent !== null && index.chunks[parent].path === chunk.path;
+    if (sameSection) neighbors.push(parent);
+    // ۱) تزریق بندهای ارجاع‌شده از گراف ارجاع‌ها (GraphRAG سبک)
+    if (refGraph?.outgoing?.has(id)) {
+      for (const edge of refGraph.outgoing.get(id)) {
+        for (const tId of edge.targets) if (tId !== id) refLinked.push(tId);
+      }
+    }
+    // ۳) تزریق تعریف اصطلاحات استفاده‌شده در بند
+    if (definitions?.length) {
+      for (const d of findDefinitionsFor(chunk.text, definitions, id, 2)) defLinked.push(d.id);
+    }
+    if (!includeSiblings) continue;
+    const start = sameSection ? parent : id;
+    for (let next = start + 1; next < Math.min(start + 7, index.chunks.length); next++) {
+      const candidate = index.chunks[next];
+      if (candidate.file !== chunk.file || candidate.path !== chunk.path || /^ماده\s/.test(candidate.ref || '')) break;
+      if (/^تبصره/.test(candidate.ref || '') || candidate.kind === 'table') neighbors.push(next);
+    }
+  }
+
+  let budget = 2500;
+  const order = [...top, ...new Set(refLinked), ...new Set(defLinked), ...new Set(neighbors), ...ranked];
+  for (const id of order) {
+    const chunk = index.chunks[id];
+    if (!chunk || chunk.form || seen.has(id) || sources.length >= 8 || budget < 130) continue;
+    seen.add(id);
+    const amendTag = amendmentNotes?.get(id);
+    const rawLabel = sourceLabel(chunk) + (amendTag ? ` [⚠ ${amendTag}]` : '');
+    const label = rawLabel.slice(0, 170);
+    const maxText = Math.min(560, budget - label.length);
+    if (maxText < 70) continue;
+    const text = chunk.text.length > maxText
+      ? (smartExcerpt
+        ? selectSmartExcerpt(chunk.text, qTerms, maxText)
+        : chunk.text.slice(0, maxText).replace(/\s+\S*$/, '').trim())
+      : chunk.text;
+    if (!text) continue;
+    sources.push({ key: sources.length + 1, id, label, text });
+    budget -= text.length + label.length;
+  }
+  return sources;
+}
+
+const quoteText = value => toLatinDigits(value).replace(/\u200c/g, ' ').replace(/[،,؛:«»"']/g, ' ').replace(/\s+/g, ' ').trim();
+const quantities = text => [...quoteText(text).matchAll(/\d+(?:[.٫٬,،/\-]\d+)*(?:\s*(?:درصد|در\s+صد|[%٪]|ریال|تومان|روز|ماه|سال|ساعت|هفته|میلیارد|میلیون|هزار))?/g)].map(m =>
+  m[0].replace(/[٬,،\s]/g, '').replace('٫', '.').replace(/[٪%]/g, 'درصد'));
+
+function validatedAnswer(data, sources) {
+  if (!Array.isArray(data?.claims)) return [];
+  const byKey = new Map(sources.map(source => [source.key, source]));
+  const claims = [];
+  for (const claim of data.claims.slice(0, 4)) {
+    const source = byKey.get(claim?.source);
+    if (!source || typeof claim.text !== 'string' || typeof claim.quote !== 'string') continue;
+    const text = claim.text.trim(), quote = claim.quote.trim();
+    if (!text || text.length > 650 || quote.length > 560 || quoteText(quote).length < 12) continue;
+    if (!quoteText(source.text).includes(quoteText(quote))) continue;
+    const supported = new Set(quantities(quote));
+    if (quantities(text).some(value => !supported.has(value))) continue;
+    claims.push({ text, quote, source });
+  }
+  return claims;
+}
+
+async function ragRequest(path, body, signal) {
+  const reply = await fetch(path, body === undefined ? { signal } : {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
+  });
+  const data = await reply.json();
+  if (!reply.ok) throw new Error(data.error || 'ارتباط با مدل محلی برقرار نشد.');
+  return data;
+}
+
+const ragStatus = signal => ragRequest('/api/status', undefined, signal);
+const ragAnswer = (question, sources, signal) => ragRequest('/api/answer', {
+  question, sources: sources.map(({ key, label, text }) => ({ key, label, text })),
+}, signal);
+const ragQuery = async (question, signal) =>
+  vectorOf((await ragRequest('/api/embeddings', { inputs: [question], query: true }, signal)).vectors[0]);
+
+const fingerprints = new WeakMap();
+
+async function ragFileKey(file, model) {
+  let digest = fingerprints.get(file);
+  if (!digest) {
+    digest = crypto.subtle.digest('SHA-256', file.data).then(buffer =>
+      Array.from(new Uint8Array(buffer), byte => byte.toString(16).padStart(2, '0')).join(''));
+    fingerprints.set(file, digest);
+  }
+  return ['v2', model, file.title, file.ver, file.chunks.length, await digest].join('|');
+}
+
+async function ragFileVectors(file, vectors, signal, progress, { contextChunk = true } = {}) {
+  for (let start = vectors.length; start < file.chunks.length; start += 6) {
+    const batch = file.chunks.slice(start, start + 6);
+    const inputs = batch.map((chunk, i) => {
+      const idx = start + i;
+      const prev = contextChunk && idx > 0 ? file.chunks[idx - 1] : null;
+      const ctxHint = prev && prev.path === chunk.path ? `زمینه قبلی: ${prev.text.slice(0, 120)}\n` : '';
+      const body = chunk.text.length > 720 ? selectSmartExcerpt(chunk.text, [], 720) : chunk.text;
+      return [sourceLabel(chunk).slice(0, 160), ctxHint + body].join('\n');
+    });
+    const data = await ragRequest('/api/embeddings', { inputs, query: false }, signal);
+    if (data.vectors?.length !== batch.length) throw new Error('مدل برای همهٔ بندها بردار برنگرداند.');
+    vectors.push(...data.vectors.map(vectorOf));
+    await progress(batch.length);
+  }
+  return vectors;
+}
+
 // ===== app.js
-// رابط کاربری موتور جستجو: بارگذاری فایل‌ها در همین صفحه، نگه‌داری در حافظه‌ی مرورگر (IndexedDB)، جستجو، بندهای مشابه
+// رابط کاربری موتور جستجو: بارگذاری فایل‌ها در همین صفحه، نگه‌داری در حافظه‌ی مرورگر (IndexedDB)، جستجو، بندهای مشابه و ابزارهای هوشمند
 
 
 
 
-const CODE_VER = 2;                                  // با تغییر منطق تقسیم‌بندی بالا برود؛ فایل‌های ذخیره‌شده دوباره پردازش می‌شوند
+
+
+const CODE_VER = 3;                                  // با تغییر منطق تقسیم‌بندی/جدول بالا برود؛ فایل‌های ذخیره‌شده دوباره پردازش می‌شوند
 const PAGE = 15, PER_FILE = 3;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const segHtml = segs => segs.map(s => (s.hit ? `<mark>${esc(s.w)}</mark>` : esc(s.w))).join('');
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* حالت خصوصی */ } } };
 
+const FEATURE_META = [
+  ['refGraph', 'گراف ارجاع‌ها (GraphRAG سبک)', 'استخراج عباراتی مثل «موضوع ماده ۱۲» و ارسال بند ارجاع‌شده همراه نتیجه.'],
+  ['amendments', 'نقشهٔ ناسخ و منسوخ', 'شناسایی جمله‌های «جایگزین می‌شود/اصلاح شد/ملغی است» و برچسب‌گذاری بعد از تأیید تو.'],
+  ['definitions', 'تزریق تعریف اصطلاحات', 'پیوست خودکار تعریف واژه‌های تخصصی که جای دیگری تعریف شده‌اند.'],
+  ['doc2query', 'سؤال‌سازی معکوس (Doc2Query)', 'ساخت سؤال محاوره‌ای برای هر بند و نگه‌داری فقط سؤال‌هایی که به همان بند برمی‌گردند.'],
+  ['conflicts', 'کشف تعارض عددی', 'فهرست کردن بندهای خیلی مشابه که عدد یا مهلت متفاوت دارند.'],
+  ['ruleCards', 'کارت حکم (جدول موضوع/شرط/سقف)', 'استخراج ساختاریافتهٔ موضوع، شرط، سقف، استثنا و مرجع تصویب برای پاسخ سریع.'],
+  ['smartExcerpt', 'حفظ جمله‌های استثنا در RAG', 'جلوگیری از حذف «مگر…» و استثناهای آخر بندهای بلند هنگام ارسال به مدل.'],
+  ['treeIndex', 'فهرست درختی سند (PageIndex-style)', 'ساخت درخت فصل ← بخش ← ماده برای مرور و پرش مستقیم به بند.'],
+  ['contextChunk', 'غنی‌سازی زمینهٔ بند (Contextual)', 'افزودن زمینهٔ بند قبلی هنگام ساخت بردار معنایی برای حفظ ارتباط تبصره‌ها.'],
+  ['binaryQuant', 'کوانتیزه‌سازی باینری بردارها', 'کوتاه‌سازی ۱بیتی Matryoshka برای جستجوی اولیه سریع و امتیازدهی دقیق نهایی.'],
+  ['reranker', 'بازرتبه‌بندی محلی (Reranker)', 'مرتب‌سازی نهایی نتایج بر اساس تطابق دقیق، نزدیکی، مسیر عنوان و استثناها.'],
+];
+
 // ---------------------------------------------------------------- ذخیره‌ی فایل‌ها در مرورگر
 const db = {
   h: null, ok: true,
-  open() { return this.h || (this.h = new Promise((res, rej) => { const r = indexedDB.open('bakhshnameh-search', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('files', { keyPath: 'name' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
-  async tx(mode, fn) { const d = await this.open(); return new Promise((res, rej) => { const t = d.transaction('files', mode); const out = fn(t.objectStore('files')); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); },
+  open() { return this.h || (this.h = new Promise((res, rej) => { const r = indexedDB.open('bakhshnameh-search', 2);
+    r.onupgradeneeded = e => {
+      if ((e?.oldVersion ?? 0) < 1) r.result.createObjectStore('files', { keyPath: 'name' });
+      if (!r.result.objectStoreNames.contains('vectors')) r.result.createObjectStore('vectors', { keyPath: 'name' });
+    }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+  async tx(mode, fn, store = 'files') { const d = await this.open(); return new Promise((res, rej) => {
+    const t = d.transaction(store, mode), out = fn(t.objectStore(store));
+    t.oncomplete = () => res(out && out.result); t.onabort = () => rej(t.error);
+  }); },
   async all() { try { return await this.tx('readonly', s => s.getAll()) || []; } catch (e) { this.ok = false; return []; } },
   async put(v) { try { await this.tx('readwrite', s => s.put(v)); } catch (e) { this.ok = false; } },
-  async del(name) { try { await this.tx('readwrite', s => s.delete(name)); } catch (e) { this.ok = false; } },
+  async del(name) { try {
+    const d = await this.open();
+    await new Promise((res, rej) => {
+      const t = d.transaction(['files', 'vectors'], 'readwrite');
+      t.objectStore('files').delete(name); t.objectStore('vectors').delete(name);
+      t.oncomplete = res; t.onabort = () => rej(t.error);
+    });
+  } catch (e) { this.ok = false; } },
 };
 
 // ---------------------------------------------------------------- وضعیت
 let files = [], ix = null, syn = new Map();
+let feats = { ...DEFAULT_FEATURES, ...ls.get('features', {}) };
+let amendApprovals = ls.get('amendApprovals', {}); // { key: 'approved' | 'rejected' }
+let customD2Q = ls.get('customDoc2Query', null);
+let smart = { ready: false, refGraph: null, amendments: [], definitions: [], tree: [], conflicts: [], ruleCards: [], doc2query: [] };
+let toolTab = 'tree', autoStatus = '';
+
 const st = { q: '', off: new Set(ls.get('off', [])), perFile: ls.get('perFile', false), shown: PAGE, last: null };
+const phoneMode = ['127.0.0.1', 'localhost'].includes(window.location.hostname) && window.location.protocol === 'http:';
+let answering, indexing, autoQuestion;
 const synText = () => ls.get('synonyms', DEFAULT_SYNONYMS);
-/** فهرست ذخیره‌شده‌ی کاربر با پایگاه پیش‌فرض جدید هماهنگ می‌شود: گروه‌های تازه اضافه، گروه‌های کنارگذاشته‌ی قدیمی (اگر کاربر تغییرشان نداده) حذف؛ خط‌های خود کاربر می‌ماند */
+
+function saveFeats() { ls.set('features', feats); }
+
+function getApprovedAmendmentNotes() {
+  const map = new Map();
+  if (!feats.amendments || !ix) return map;
+  for (const a of smart.amendments) {
+    if (a.targetId != null && amendApprovals[a.key] === 'approved') {
+      const src = ix.chunks[a.fromId];
+      map.set(a.targetId, `${a.kind} توسط ${src?.file || ''}${src?.ref ? ' ' + src.ref : ''}`);
+    }
+  }
+  return map;
+}
+
 function mergeDefaultSynonyms() {
   const user = ls.get('synonyms', null); if (user == null) return;
   const lines = t => t.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
@@ -739,7 +1403,51 @@ function rebuild() {
   files.forEach(f => f.chunks.forEach(c => chunks.push({ ...c, file: f.title })));
   ix = chunks.length ? buildIndex(chunks) : null;
   syn = parseSynonyms(synText());
+  smart = { ready: false, refGraph: null, amendments: [], definitions: [], tree: [], conflicts: [], ruleCards: [], doc2query: [] };
   st.last = null;
+}
+
+/** اجرای خودکار همهٔ تحلیل‌های فعال‌شده روی فایل‌های موجود */
+async function runAllSmartPipelines(statusEl = null) {
+  if (!ix) { autoStatus = 'ابتدا حداقل یک فایل docx اضافه کن.'; if (statusEl) statusEl.textContent = autoStatus; return; }
+  const setMsg = m => { autoStatus = m; if (statusEl) statusEl.textContent = m; };
+  const steps = [];
+  if (feats.refGraph) steps.push(['گراف ارجاع‌ها', () => { smart.refGraph = buildRefGraph(ix); }]);
+  if (feats.amendments) steps.push(['نقشهٔ ناسخ و منسوخ', () => { smart.amendments = detectAmendments(ix); }]);
+  if (feats.definitions) steps.push(['تعریف اصطلاحات', () => { smart.definitions = buildDefinitions(ix); }]);
+  if (feats.treeIndex) steps.push(['فهرست درختی سند', () => { smart.tree = buildDocTree(ix); }]);
+  if (feats.conflicts) steps.push(['کشف تعارض عددی', () => { smart.conflicts = detectConflicts(ix); }]);
+  if (feats.ruleCards) steps.push(['کارت‌های حکم', () => { smart.ruleCards = buildRuleCards(ix); }]);
+  if (feats.doc2query) steps.push(['سؤال‌سازی معکوس (Doc2Query)', () => {
+    smart.doc2query = buildDoc2Query(ix, q => search(ix, q, { synonyms: syn, top: 8 }), { customMap: customD2Q });
+  }]);
+
+  for (let i = 0; i < steps.length; i++) {
+    setMsg(`در حال اجرای ${steps[i][0]} (${(i + 1).toLocaleString('fa')} از ${steps.length.toLocaleString('fa')})…`);
+    await new Promise(r => setTimeout(r, 15));
+    try { steps[i][1](); } catch (e) { console.warn(steps[i][0], e); }
+  }
+  smart.ready = true;
+
+  const summary = [
+    feats.refGraph ? `${smart.refGraph?.outgoing?.size || 0} بند دارای ارجاع` : '',
+    feats.amendments ? `${smart.amendments.length} کاندیدای اصلاح/لغو` : '',
+    feats.definitions ? `${smart.definitions.length} تعریف` : '',
+    feats.conflicts ? `${smart.conflicts.length} تعارض احتمالی` : '',
+    feats.ruleCards ? `${smart.ruleCards.length} کارت حکم` : '',
+    feats.doc2query ? `${smart.doc2query.length} سؤال تأییدشده` : '',
+  ].filter(Boolean).join(' · ');
+
+  if (phoneMode && files.length) {
+    setMsg(`آماده: ${summary} — بررسی ایندکس معنایی محلی…`);
+    try {
+      const s = await ragStatus();
+      if (s.embedding && !indexing) await buildSemanticIndex(true);
+    } catch { /* حالت جستجوی واژه‌ای بدون مدل */ }
+  }
+  setMsg(`✅ پردازش خودکار کامل شد: ${summary}`);
+  if (statusEl) statusEl.textContent = autoStatus;
+  if (route().k === 'tools') renderTools();
 }
 
 async function process(file, onStep) {
@@ -753,7 +1461,8 @@ async function process(file, onStep) {
 }
 
 async function addFiles(list) {
-  const isDoc = f => /\.docx$/i.test(f.name) && !f.name.startsWith('~$');      // ~$… فایل موقت باز بودن Word است
+  indexing?.abort();
+  const isDoc = f => /\.docx$/i.test(f.name) && !f.name.startsWith('~$');
   const arr = [...list].filter(isDoc);
   const bad = [...list].filter(f => !isDoc(f) && !f.name.startsWith('.')).map(f => f.webkitRelativePath || f.name);
   const old = [...list].filter(f => /\.doc$/i.test(f.name)).length;
@@ -772,18 +1481,21 @@ async function addFiles(list) {
   render();
 }
 
-// ---------------------------------------------------------------- مسیریابی با # (دکمه‌ی برگشت مرورگر کار می‌کند)
+// ---------------------------------------------------------------- مسیریابی با #
 const go = h => { if (location.hash === h) render(); else location.hash = h; };
 const route = () => { const h = decodeURIComponent(location.hash.slice(1)); const [k, ...v] = h.split('='); return { k, v: v.join('=') }; };
 window.addEventListener('hashchange', () => { st.shown = PAGE; render(); window.scrollTo(0, 0); });
 
 function render() {
+  answering?.abort();
   const { k, v } = route();
   document.body.classList.toggle('home', !k || (!ix && k === 'q'));
-  if (!ix && k !== 'files' && k !== 'set') return renderHome();
+  if (!ix && k !== 'files' && k !== 'set' && k !== 'tools') return renderHome();
   if (k === 'q' && v.trim()) return renderResults(v);
   if (k === 'sim') return renderSimilar(+v);
+  if (k === 'chunk') return renderSingleChunk(+v);
   if (k === 'files') return renderFiles();
+  if (k === 'tools') return renderTools();
   if (k === 'set') return renderSettings();
   renderHome();
 }
@@ -794,10 +1506,12 @@ function renderHome() {
   const recent = ls.get('recent', []);
   const n = ix ? ix.N : 0;
   $('main').innerHTML = `<div class="hero"><h1>🔎 جستجو در بخشنامه‌ها</h1>
-    <div class="mut small">${files.length ? `${files.length.toLocaleString('fa')} فایل، ${n.toLocaleString('fa')} بند — همه‌چیز فقط داخل همین مرورگر` : 'هیچ فایلی اضافه نشده'}</div>
+    <div class="mut small">${files.length ? `${files.length.toLocaleString('fa')} فایل، ${n.toLocaleString('fa')} بند — همه‌چیز ${phoneMode ? 'روی همین دستگاه' : 'فقط داخل همین مرورگر'}` : 'هیچ فایلی اضافه نشده'}</div>
     ${ix ? `<form class="sbox" id="f1"><input id="q1" placeholder="مثلاً: حداکثر مدت تمدید ضمانت‌نامه" autocomplete="off" autofocus><button aria-label="جستجو">🔎</button></form>
-      <div class="mut small">نکته: <b>«عبارت دقیق»</b> داخل گیومه · <b>ماده ۷۶</b> یا <b>تبصره ۲ ماده ۳۶</b> (با نام فایل، مثلاً «ماده ۷۶ ضمانت نامه») · غلط تایپی هم پیدا می‌شود</div>
-      ${recent.length ? `<div class="chips" style="justify-content:center">${recent.slice(0, 8).map(r => `<span class="chip" data-r="${esc(r)}">${esc(r)}</span>`).join('')}</div>` : ''}` : ''}
+      <div class="mut small">نکته: <b>«عبارت دقیق»</b> داخل گیومه · <b>ماده ۷۶</b> یا <b>تبصره ۲ ماده ۳۶</b> · غلط تایپی هم پیدا می‌شود</div>
+      ${recent.length ? `<div class="chips" style="justify-content:center">${recent.slice(0, 8).map(r => `<span class="chip" data-r="${esc(r)}">${esc(r)}</span>`).join('')}</div>` : ''}
+      <p style="margin-top:16px"><button class="auto-btn" id="homeAuto">⚡ پردازش و راه‌اندازی خودکار</button> <button id="homeTools">⚡ ابزارهای هوشمند</button></p>
+      <div id="autoHomeMsg" class="mut small">${esc(autoStatus)}</div>` : ''}
     <p>${files.length ? '' : '<b>برای شروع فایل‌های Word بخشنامه‌ها را اضافه کن:</b><br>'}
       <button class="${files.length ? '' : 'pri'}" id="homeAdd">📁 ${files.length ? 'مدیریت فایل‌ها' : 'افزودن فایل‌های docx'}</button>${files.length ? '' : ' <button id="homeDir">📂 افزودن یک پوشه</button>'} <button id="homeSet">⚙ تنظیمات</button></p>
     <div id="prog"></div>
@@ -805,6 +1519,8 @@ function renderHome() {
       بعد از اولین بار در حافظه‌ی همین مرورگر می‌مانند و لازم نیست دوباره اضافه کنی.</p>`}</div>`;
   const f1 = $('f1'); if (f1) f1.onsubmit = e => { e.preventDefault(); doSearch($('q1').value); };
   document.querySelectorAll('[data-r]').forEach(c => { c.onclick = () => doSearch(c.dataset.r); });
+  if ($('homeAuto')) $('homeAuto').onclick = () => runAllSmartPipelines($('autoHomeMsg'));
+  if ($('homeTools')) $('homeTools').onclick = () => go('#tools');
   $('homeAdd').onclick = () => (files.length ? go('#files') : $('pick').click());
   $('homeSet').onclick = () => go('#set');
   const hd = $('homeDir'); if (hd) hd.onclick = () => $('pickDir').click();
@@ -814,6 +1530,7 @@ function renderHome() {
 function doSearch(q) {
   q = q.trim(); if (!q) return;
   const recent = [q, ...ls.get('recent', []).filter(x => x !== q)].slice(0, 12); ls.set('recent', recent);
+  if (phoneMode && /[؟?]|چطور|چگونه|چقدر|چند|آیا|کدام|چیست|چه\s|می‌شود|میشه|می‌توان|میتوان/.test(q)) autoQuestion = q;
   go('#q=' + encodeURIComponent(q));
 }
 
@@ -822,22 +1539,34 @@ function runSearch(q) {
   if (st.last && st.last.q === q && st.last.ix === ix) return st.last;
   const t0 = performance.now();
   const all = search(ix, q, { synonyms: syn, top: 300 });
-  const res = all.filter(r => r.score >= (all[0] ? all[0].score : 0) * 0.12);     // نتیجه‌های خیلی ضعیف (فقط یک کلمه‌ی عام مشترک) نمی‌آیند
+  let res = all.filter(r => r.score >= (all[0] ? all[0].score : 0) * 0.12);
+  if (feats.reranker && res.length > 1) {
+    const order = rerankIds(ix, q, res.map(r => r.id), { doc2queryList: feats.doc2query ? smart.doc2query : null });
+    const byId = new Map(res.map(r => [r.id, r]));
+    res = order.map(id => byId.get(id)).filter(Boolean);
+  }
   st.last = { q, ix, res, ms: performance.now() - t0 };
   return st.last;
 }
 
 function resultHtml(r, extra = '') {
-  const c = r.chunk, sn = snippet(c.text, r.matched);
+  const c = r.chunk, sn = snippet(c.text, r.matched || []);
   const title = c.ref ? `${c.ref}${c.kind === 'table' ? ' (جدول)' : ''}` : (c.kind === 'table' ? 'ردیف جدول' : c.kind === 'def' ? 'تعریف' : c.text.split(/[.:؛\n]/)[0].slice(0, 70));
   const par = parentOf(ix, r.id), pc = par != null ? ix.chunks[par] : null;
+  const amendNote = getApprovedAmendmentNotes().get(r.id);
+  const refsOut = feats.refGraph && smart.refGraph?.outgoing?.get(r.id) || [];
+  const defs = feats.definitions && smart.definitions.length ? findDefinitionsFor(c.text, smart.definitions, r.id, 2) : [];
   return `<div class="res" data-id="${r.id}">
     <div class="path">${esc(c.file)}${c.path ? ' › ' + esc(c.path) : ''}${pc ? ' › ' + esc(pc.ref) : ''}${c.ref ? ' › ' + esc(c.ref) : ''}</div>
+    ${amendNote ? `<div class="amend-banner">⚠ ${esc(amendNote)} (تأییدشده)</div>` : ''}
     ${r.how ? `<div class="small" style="color:var(--ok)">↪ ارجاع مستقیم${r.how ? ' — ' + esc(r.how) : ''}</div>` : ''}
-    <div class="ttl" data-act="full">${esc(title)}${c.form ? '<span class="tag f">نمونه‌فرم</span>' : ''}${extra}</div>
+    <div class="ttl" data-act="full">${esc(title)}${c.form ? '<span class="tag f">نمونه‌فرم</span>' : ''}${refsOut.length ? `<span class="tag ok">${refsOut.length.toLocaleString('fa')} ارجاع</span>` : ''}${defs.length ? `<span class="tag">${defs.length.toLocaleString('fa')} تعریف</span>` : ''}${extra}</div>
     <div class="snip">${sn.head ? '… ' : ''}${segHtml(sn.segs)}${sn.tail ? ' …' : ''}</div>
     ${pc ? `<div class="ctx" data-ctx="parent" hidden></div>` : ''}<div class="ctx" data-ctx="prev" hidden></div><div class="full" hidden></div><div class="ctx" data-ctx="next" hidden></div>
-    <div class="acts">${pc ? `<button data-act="parent" title="تبصره/بند بدون ماده‌اش گمراه‌کننده است">${esc(pc.ref)} (ماده‌ی مادر)</button>` : ''}<button data-act="full">متن کامل</button><button data-act="prev">بند قبلی</button><button data-act="next">بند بعدی</button>
+    ${refsOut.length ? `<div class="ref-box" data-ctx="refs" hidden><b>↩ ارجاع‌های این بند:</b><br>${refsOut.map(e => e.targets.map(t => `<a href="#chunk=${t}">${esc(e.label)} ← ${esc(ix.chunks[t]?.file || '')} ${esc(ix.chunks[t]?.ref || '')}</a>`).join(' · ')).join('<br>')}</div>` : ''}
+    ${defs.length ? `<div class="def-box" data-ctx="defs" hidden><b>📖 تعریف‌های مرتبط:</b><br>${defs.map(d => `<b>${esc(d.term)}:</b> ${esc(d.text)}`).join('<br>')}</div>` : ''}
+    <div class="acts">${pc ? `<button data-act="parent">${esc(pc.ref)} (ماده‌ی مادر)</button>` : ''}<button data-act="full">متن کامل</button><button data-act="prev">بند قبلی</button><button data-act="next">بند بعدی</button>
+      ${refsOut.length ? `<button data-act="refs">↩ ارجاعات</button>` : ''}${defs.length ? `<button data-act="defs">📖 تعریف</button>` : ''}
       <button data-act="sim">≈ بندهای مشابه</button><button data-act="copy">کپی</button></div></div>`;
 }
 
@@ -849,6 +1578,7 @@ function bindResults(root, matchedOf) {
       if (act === 'full') { const f = el.querySelector('.full'); if (f.hidden) f.innerHTML = segHtml(highlightTerms(c.text, matchedOf(id))); f.hidden = !f.hidden; el.querySelector('.snip').hidden = !f.hidden; }
       if (act === 'parent') { const box = el.querySelector('[data-ctx="parent"]'); if (!box.hidden) { box.hidden = true; return; }
         const pc = ix.chunks[parentOf(ix, id)]; box.textContent = pc.text; box.hidden = false; }
+      if (act === 'refs' || act === 'defs') { const box = el.querySelector(`[data-ctx="${act}"]`); if (box) box.hidden = !box.hidden; }
       if (act === 'prev' || act === 'next') {
         const box = el.querySelector(`[data-ctx="${act}"]`); if (!box.hidden) { box.hidden = true; return; }
         const n = ix.chunks[id + (act === 'prev' ? -1 : 1)];
@@ -863,44 +1593,186 @@ function bindResults(root, matchedOf) {
   });
 }
 
+function renderSingleChunk(id) {
+  const c = ix?.chunks[id]; if (!c) return renderHome();
+  $('q2').value = '';
+  $('main').innerHTML = `<p><button id="back">→ برگشت</button> <button id="goSim">≈ بندهای مشابه</button></p>
+    <div class="panel">${resultHtml({ id, chunk: c, matched: [] })}</div>`;
+  $('back').onclick = () => history.back();
+  $('goSim').onclick = () => go('#sim=' + id);
+  bindResults($('main'), () => []);
+}
+
 function directRefs(q) {
   const pq = parseQuery(q); if (!pq.refs.length) return { list: [], onlyRef: false };
   let rest = tokens(q, { pairs: false });
   for (const r of pq.refs) for (const t of tokens(r.text, { pairs: false })) rest = rest.filter(x => x !== t);
-  const files = new Set(ix.chunks.map(c => c.file)), fileWords = rest.filter(t => [...files].some(f => tokens(f, { pairs: false }).includes(t)));
+  const fSet = new Set(ix.chunks.map(c => c.file)), fileWords = rest.filter(t => [...fSet].some(f => tokens(f, { pairs: false }).includes(t)));
   const list = [], seen = new Set();
   for (const r of pq.refs) for (const x of findRefs(ix, r, fileWords)) if (!seen.has(x.id)) { seen.add(x.id); list.push({ chunk: ix.chunks[x.id], id: x.id, matched: tokens(r.text, { pairs: false }), how: x.how || r.text }); }
   return { list, onlyRef: rest.filter(t => !fileWords.includes(t)).length === 0 };
 }
 
 function renderResults(q) {
+  answering?.abort();
   $('q2').value = q;
   const { res, ms } = runSearch(q), pq = parseQuery(q), dr = directRefs(q);
   const counts = {}; res.forEach(r => { counts[r.chunk.file] = (counts[r.chunk.file] || 0) + 1; });
   let list = res.filter(r => !st.off.has(r.chunk.file) && !dr.list.some(d => d.id === r.id));
   if (st.perFile) { const seen = {}; list = list.filter(r => (seen[r.chunk.file] = (seen[r.chunk.file] || 0) + 1) <= PER_FILE); }
   const direct = dr.list.filter(r => !st.off.has(r.chunk.file));
-  if (dr.onlyRef && direct.length) list = [];                            // فقط «ماده ۷۶» جستجو شده: همان ارجاع کافی است
+  if (dr.onlyRef && direct.length) list = [];
   const shown = list.slice(0, st.shown), fileN = Object.keys(counts).length;
   const matched = new Map(res.map(r => [r.id, r.matched]));
+
+  // پاسخ مستقیم از جدول کارت حکم برای سؤال‌های کوتاه سقف/مهلت
+  let ruleHitHtml = '';
+  if (feats.ruleCards && smart.ruleCards.length && /سقف|حداکثر|مهلت|مدت|استثنا|مرجع/.test(normFaText(q))) {
+    const qTerms = tokens(q, { pairs: false });
+    const hits = smart.ruleCards.filter(rc => !st.off.has(rc.file) && qTerms.some(t => tokens(rc.topic + ' ' + rc.cap + ' ' + rc.condition, { pairs: false }).includes(t))).slice(0, 4);
+    if (hits.length) {
+      ruleHitHtml = `<div class="panel"><h3>🪪 پاسخ سریع از کارت‌های حکم</h3><div class="table-wrap"><table class="cards"><thead><tr><th>موضوع</th><th>سقف / عدد</th><th>شرط</th><th>استثنا</th></tr></thead><tbody>${hits.map(h => `<tr><td><a href="#chunk=${h.id}">${esc(h.topic)}</a></td><td>${esc(h.cap)}</td><td>${esc(h.condition || '—')}</td><td>${esc(h.exception)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    }
+  }
+
   const directHtml = direct.length ? `<div class="panel"><h3>↪ ارجاع مستقیم (${direct.length.toLocaleString('fa')})</h3>${direct.map(r => resultHtml(r)).join('')}</div>`
     : pq.refs.length ? `<p class="mut small">«${esc(pq.refs.map(r => r.text).join('، '))}» در فایل‌ها پیدا نشد؛ نتیجه‌های جستجوی معمولی:</p>` : '';
   const phraseNote = pq.phrases.length ? `<p class="small">🔒 فقط بندهایی که ${pq.phrases.map(p => `«${esc(p)}»`).join(' و ')} را <b>پشت‌سرهم</b> دارند.
-    ${res.length ? '' : `<br>این عبارت پشت‌سرهم پیدا نشد. <a href="#q=${encodeURIComponent(pq.text)}">بدون گیومه جستجو کن</a> (همه‌ی کلمه‌ها، نه لزوماً کنار هم).`}</p>` : '';
+    ${res.length ? '' : `<br>این عبارت پشت‌سرهم پیدا نشد. <a href="#q=${encodeURIComponent(pq.text)}">بدون گیومه جستجو کن</a>.`}</p>` : '';
   const pqq = prepQuery(ix, pq.text, syn);
   const fixNote = pqq.fixes.length || pqq.via.length ? `<div class="fix">${pqq.fixes.length ? `🔤 نتیجه برای ${pqq.fixes.map(f => `<b>${esc(f.to)}</b> (به‌جای «${esc(f.from)}»)`).join('، ')}` : ''}
     ${pqq.via.length ? `<span class="mut small">${pqq.fixes.length ? ' · ' : ''}هم‌معنی: ${pqq.via.map(v => `«${esc((syn.labels && syn.labels.get(v.raw)) || v.raw)}» ← ${v.alt.map(a => esc((syn.labels && syn.labels.get(a)) || a)).join(' / ')}`).join('، ')}</span>` : ''}</div>` : '';
-  $('main').innerHTML = fixNote + directHtml + phraseNote + `
+  $('main').innerHTML = (phoneMode ? `<section class="panel answer-panel"><h3>پاسخ مستند</h3>
+    <button class="pri" id="askLocal">پاسخ از بخشنامه‌ها</button> <span class="mut small">مدل آفلاین روی همین دستگاه</span>
+    <div id="answerLocal" aria-live="polite"></div></section>` : '') + fixNote + ruleHitHtml + directHtml + phraseNote + `
     <div class="stats">${res.length && !(dr.onlyRef && direct.length) ? `${list.length.toLocaleString('fa')} نتیجه${st.off.size ? ` (از ${res.length.toLocaleString('fa')})` : ''} در ${fileN.toLocaleString('fa')} فایل — ${Math.max(1, Math.round(ms)).toLocaleString('fa')} میلی‌ثانیه` : ''}</div>
     ${res.length && !(dr.onlyRef && direct.length) ? `<div class="chips">${files.map(f => f.title).filter(t => counts[t]).map(t => `<span class="chip ${st.off.has(t) ? 'off' : 'on'}" data-file="${esc(t)}">${esc(t)} (${counts[t].toLocaleString('fa')})</span>`).join('')}
-      <span class="chip ${st.perFile ? 'on' : ''}" id="perFile" title="برای دیدن شبیه‌ترین بندها از بخشنامه‌های مختلف">از هر فایل ${PER_FILE.toLocaleString('fa')} نتیجه</span></div>` : ''}
+      <span class="chip ${st.perFile ? 'on' : ''}" id="perFile">از هر فایل ${PER_FILE.toLocaleString('fa')} نتیجه</span></div>` : ''}
     ${shown.length ? shown.map(r => resultHtml(r)).join('') : dr.onlyRef && direct.length ? '' : pq.phrases.length ? '' : `<p>نتیجه‌ای پیدا نشد${st.off.size ? ' (بعضی فایل‌ها خاموش‌اند)' : ''}. کلمه‌ی دیگری امتحان کن یا آن کلمه را در ⚙ به کلمه‌های هم‌معنی اضافه کن.</p>`}
     ${list.length > st.shown ? `<button class="more" id="more">نتیجه‌های بیشتر (${(list.length - st.shown).toLocaleString('fa')})</button>` : ''}`;
   document.querySelectorAll('[data-file]').forEach(ch => { ch.onclick = () => { const t = ch.dataset.file; st.off.has(t) ? st.off.delete(t) : st.off.add(t); ls.set('off', [...st.off]); render(); }; });
   const pf = $('perFile'); if (pf) pf.onclick = () => { st.perFile = !st.perFile; ls.set('perFile', st.perFile); render(); };
   const more = $('more'); if (more) more.onclick = () => { st.shown += PAGE; renderResults(q); };
+  if (phoneMode) {
+    const ask = $('askLocal');
+    ask.onclick = () => askLocal(q, direct, res, dr.onlyRef, pq.phrases.length > 0);
+    const shouldAsk = autoQuestion === q && !dr.onlyRef && !pq.phrases.length;
+    autoQuestion = undefined;
+    if (shouldAsk) ask.onclick();
+  }
   direct.forEach(r => matched.set(r.id, r.matched));
   bindResults($('main'), id => matched.get(id) || []);
+}
+
+// ---------------------------------------------------------------- پاسخ مستند و ایندکس معنایی
+async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
+  const box = $('answerLocal'), button = $('askLocal');
+  const run = new AbortController();
+  answering = run;
+  const index = ix;
+  const enabled = c => !st.off.has(c.file) && !c.form;
+  const isCurrent = () => $('answerLocal') === box && !run.signal.aborted;
+  button.disabled = true;
+  box.innerHTML = '<p class="mut">در حال بررسی مستندات…</p>';
+  try {
+    if (q.length > 650) throw new Error('سؤال برای پاسخ‌گویی بیش از حد طولانی است. آن را به چند سؤال کوتاه تقسیم کن.');
+    const question = q;
+    const status = await ragStatus(run.signal);
+    if (!status.chat) throw new Error('مدل پاسخ‌گو هنوز آماده نیست. وضعیت Termux را بررسی کن و دوباره بزن.');
+    let semantic = [], note = '';
+    if (!onlyRef && !exactPhrase && status.embedding && !indexing) {
+      const vectors = [];
+      let offset = 0;
+      try {
+        for (const file of files) {
+          if (!st.off.has(file.title)) {
+            const cache = await db.tx('readonly', store => store.get(file.name), 'vectors');
+            if (cache?.key === await ragFileKey(file, status.embeddingKey)) {
+              cache.vectors.forEach((v, i) => { if (!file.chunks[i].form) vectors.push([offset + i, v]); });
+            }
+          }
+          offset += file.chunks.length;
+        }
+        if (vectors.length) semantic = semanticIds(await ragQuery(question, run.signal), vectors, { useBinary: feats.binaryQuant });
+        else note = 'برای فعال‌شدن جستجوی معنایی، از صفحهٔ فایل‌ها ایندکس بساز.';
+      } catch (error) {
+        if (run.signal.aborted) return;
+        note = 'این پاسخ با جستجوی واژه‌ها آماده شد. ایندکس معنایی در دسترس نبود.';
+      }
+    }
+    if (!isCurrent()) return;
+    const exact = direct.filter(r => enabled(r.chunk)).map(r => r.id);
+    const lexical = onlyRef ? [] : keyword.filter(r => enabled(r.chunk)).map(r => r.id);
+    const ranked = rankSources(exact, lexical, semantic);
+    const sources = collectSources(index, ranked, !exactPhrase, {
+      query: question,
+      smartExcerpt: feats.smartExcerpt,
+      refGraph: feats.refGraph ? smart.refGraph : null,
+      definitions: feats.definitions ? smart.definitions : null,
+      amendmentNotes: feats.amendments ? getApprovedAmendmentNotes() : null,
+    });
+    if (!sources.length) {
+      box.textContent = 'در فایل‌های فعال مستند کافی برای این سؤال پیدا نشد.';
+      return;
+    }
+    box.innerHTML = '<p class="mut">در حال نوشتن پاسخ مستند…</p>';
+    const data = await ragAnswer(question, sources, run.signal);
+    if (!isCurrent()) return;
+    const claims = validatedAnswer(data, sources);
+    const partial = data.insufficient || !claims.length || claims.length < data.claims.length;
+    box.innerHTML = (partial ? '<p class="mut">مستندات برای پاسخ کامل کافی نبود یا بخشی از پاسخ قابل تأیید نبود.</p>' : '') +
+      (claims.length ? '<ul class="answer-claims">' + claims.map(({ text, quote, source }) =>
+        `<li>${esc(text)}<details class="answer-source"><summary>${esc(source.label)}</summary><blockquote>${esc(quote)}</blockquote><p class="answer-full">${esc(index.chunks[source.id].text)}</p></details></li>`).join('') + '</ul>'
+        : '<details><summary>بندهای بازیابی‌شده</summary>' +
+          sources.slice(0, 4).map(source => `<p><b>${esc(source.label)}</b><br>${esc(index.chunks[source.id].text)}</p>`).join('') + '</details>') +
+      (note ? `<p class="mut small">${esc(note)}</p>` : '');
+  } catch (error) {
+    if (isCurrent()) box.innerHTML = `<p class="err">${esc(error.message)}</p>`;
+  } finally {
+    if (answering === run) answering = undefined;
+    if (isCurrent()) button.disabled = false;
+  }
+}
+
+async function buildSemanticIndex(silent = false) {
+  const box = $('indexStatus'), button = $('indexLocal'), stop = $('indexStop');
+  const run = new AbortController();
+  indexing = run;
+  if (button) button.disabled = true;
+  if (stop) { stop.hidden = false; stop.onclick = () => run.abort(); }
+  if (box) box.textContent = 'در حال بررسی مدل جستجو…';
+  try {
+    const status = await ragStatus(run.signal);
+    if (!status.embedding) throw new Error('مدل جستجوی معنایی آماده نیست. وضعیت Termux را بررسی کن.');
+    const total = files.reduce((sum, file) => sum + file.chunks.length, 0);
+    let count = 0;
+    const show = () => { if (box) box.textContent = `بندهای ایندکس‌شده ${count.toLocaleString('fa')} از ${total.toLocaleString('fa')}`; };
+    for (const file of files) {
+      run.signal.throwIfAborted();
+      const key = await ragFileKey(file, status.embeddingKey);
+      const cached = await db.tx('readonly', store => store.get(file.name), 'vectors');
+      const vectors = cached?.key === key ? cached.vectors : [];
+      count += vectors.length;
+      show();
+      if (vectors.length === file.chunks.length) continue;
+      await ragFileVectors(file, vectors, run.signal, async batchSize => {
+        run.signal.throwIfAborted();
+        count += batchSize;
+        show();
+        if (vectors.length % 24 === 0 || vectors.length === file.chunks.length) {
+          try { await db.tx('readwrite', store => store.put({ name: file.name, key, vectors }), 'vectors'); }
+          catch { throw new Error('فضای ذخیرهٔ ایندکس در مرورگر در دسترس نیست.'); }
+        }
+      }, { contextChunk: feats.contextChunk });
+    }
+    if (box) box.textContent += ' · آماده';
+  } catch (error) {
+    if (!silent && box) box.textContent = run.signal.aborted ? 'ایندکس متوقف شد. ادامه از آخرین مرحلهٔ ذخیره‌شده انجام می‌شود.' : error.message;
+  } finally {
+    if (indexing === run) indexing = undefined;
+    if ($('indexLocal')) $('indexLocal').disabled = false;
+    if ($('indexStop')) $('indexStop').hidden = true;
+  }
 }
 
 // ---------------------------------------------------------------- بندهای مشابه
@@ -922,8 +1794,72 @@ function renderSimilar(id) {
   bindResults($('main'), j => matched.get(j) || []);
 }
 
+// ---------------------------------------------------------------- ابزارهای هوشمند (#tools)
+function renderTools() {
+  document.body.classList.remove('home');
+  if (!ix) {
+    $('main').innerHTML = `<div class="panel"><h3>⚡ ابزارهای هوشمند</h3><p class="mut">برای استفاده از این ابزارها ابتدا فایل‌های docx را در بخش فایل‌ها اضافه کن.</p><button class="pri" id="goFiles">📁 رفتن به فایل‌ها</button></div>`;
+    $('goFiles').onclick = () => go('#files');
+    return;
+  }
+  const tabs = [
+    ['tree', '🌳 درخت سند', feats.treeIndex, smart.tree.length],
+    ['cards', '🪪 کارت حکم', feats.ruleCards, smart.ruleCards.length],
+    ['conflicts', '⧗ تعارض‌ها', feats.conflicts, smart.conflicts.length],
+    ['amend', '⚠ ناسخ و منسوخ', feats.amendments, smart.amendments.length],
+    ['defs', '📖 تعریف‌ها', feats.definitions, smart.definitions.length],
+    ['d2q', '❓ Doc2Query', feats.doc2query, smart.doc2query.length],
+  ];
+  let body = '';
+  if (!smart.ready) {
+    body = `<p class="mut">هنوز پردازش خودکار اجرا نشده. روی دکمهٔ بالا بزن تا همه‌چیز یک‌جا آماده شود.</p>`;
+  } else if (toolTab === 'tree') {
+    body = smart.tree.map(f => `<details class="tree" open><summary>${esc(f.file)} (${f.count.toLocaleString('fa')} بند)</summary>${f.sections.map(s => `<div style="margin:6px 8px"><b>${esc(s.path)}</b><div class="tree-items">${s.items.slice(0, 40).map(it => `<a class="chip" href="#chunk=${it.id}">${esc(it.ref)}</a>`).join('')}</div></div>`).join('')}</details>`).join('') || '<p class="mut">موردی نیست یا قابلیت غیرفعال است.</p>';
+  } else if (toolTab === 'cards') {
+    body = smart.ruleCards.length
+      ? `<div class="table-wrap"><table class="cards"><thead><tr><th>فایل / بند</th><th>موضوع</th><th>سقف / عدد</th><th>شرط</th><th>استثنا</th><th>مرجع</th></tr></thead><tbody>${smart.ruleCards.slice(0, 80).map(rc => `<tr><td><a href="#chunk=${rc.id}">${esc(rc.file)}<br>${esc(rc.ref)}</a></td><td>${esc(rc.topic)}</td><td>${esc(rc.cap)}</td><td>${esc(rc.condition || '—')}</td><td>${esc(rc.exception)}</td><td>${esc(rc.authority)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="mut">کارت حکمی استخراج نشد.</p>';
+  } else if (toolTab === 'conflicts') {
+    body = smart.conflicts.length ? smart.conflicts.map(cf => {
+      const a = ix.chunks[cf.a], b = ix.chunks[cf.b];
+      return `<div class="panel"><b>شباهت ${Math.round(cf.sim * 100).toLocaleString('fa')}٪${cf.crossFile ? ' (بین دو بخشنامه)' : ' (در یک فایل)'}</b>
+        <div class="diff-pair">
+          <div class="diff-box"><a href="#chunk=${cf.a}"><b>${esc(a.file)} ${esc(a.ref || '')}</b></a><div class="small" style="color:var(--warn)">فقط اینجا: ${esc(cf.onlyA.join('، ') || '—')}</div><div>${esc(a.text.slice(0, 220))}</div></div>
+          <div class="diff-box"><a href="#chunk=${cf.b}"><b>${esc(b.file)} ${esc(b.ref || '')}</b></a><div class="small" style="color:var(--warn)">فقط اینجا: ${esc(cf.onlyB.join('، ') || '—')}</div><div>${esc(b.text.slice(0, 220))}</div></div>
+        </div></div>`;
+    }).join('') : '<p class="mut">تعارض عددی معناداری پیدا نشد.</p>';
+  } else if (toolTab === 'amend') {
+    body = smart.amendments.length ? smart.amendments.map(a => {
+      const src = ix.chunks[a.fromId], tgt = a.targetId != null ? ix.chunks[a.targetId] : null;
+      const status = amendApprovals[a.key] || '';
+      return `<div class="panel"><div><span class="tag bad">${esc(a.kind)}</span> <a href="#chunk=${a.fromId}"><b>${esc(src.file)} ${esc(src.ref || '')}</b></a>${tgt ? ` ← <a href="#chunk=${a.targetId}">${esc(tgt.file)} ${esc(tgt.ref || '')}</a>` : ' (بدون ارجاع عددی مستقیم)'}</div>
+        <div class="small" style="margin:4px 0">${esc(a.excerpt)}</div>
+        ${tgt ? `<div class="acts"><button data-amend="${esc(a.key)}" data-val="approved" ${status === 'approved' ? 'class="pri"' : ''}>✓ تأیید برچسب روی بند قدیمی</button><button data-amend="${esc(a.key)}" data-val="rejected" ${status === 'rejected' ? 'class="pri"' : ''}>رد</button><span class="mut small">${status === 'approved' ? 'تأیید شده' : status === 'rejected' ? 'رد شده' : 'در انتظار تأیید'}</span></div>` : ''}</div>`;
+    }).join('') : '<p class="mut">کاندیدای اصلاح یا لغوی پیدا نشد.</p>';
+  } else if (toolTab === 'defs') {
+    body = smart.definitions.length ? smart.definitions.map(d => `<div class="def-box"><a href="#chunk=${d.id}"><b>${esc(d.term)}</b></a> <span class="mut small">(${esc(d.file)})</span><br>${esc(d.text)}</div>`).join('') : '<p class="mut">تعریفی پیدا نشد.</p>';
+  } else if (toolTab === 'd2q') {
+    body = `<p><button id="impD2Q">📥 وارد کردن فایل JSON سؤال‌های کامپیوتر</button> <span class="mut small">سؤال‌ها قبل از ذخیره با جستجو راستی‌آزمایی می‌شوند.</span></p>` +
+      (smart.doc2query.length ? smart.doc2query.slice(0, 100).map(item => `<div class="files"><div class="f"><span><b>${esc(item.question)}</b> <span class="mut small">→ <a href="#chunk=${item.id}">${esc(item.file)} ${esc(item.ref)}</a></span></span><button data-askq="${esc(item.question)}">جستجو</button></div></div>`).join('') : '<p class="mut">سؤال تأییدشده‌ای نیست.</p>');
+  }
+
+  $('main').innerHTML = `<div class="panel"><h3>⚡ ابزارهای هوشمند</h3>
+    <p><button class="auto-btn" id="toolsAuto">⚡ پردازش و راه‌اندازی خودکار</button> <button id="toolsSet">⚙ فعال/غیرفعال کردن ویژگی‌ها</button></p>
+    <div id="autoToolsMsg" class="mut small">${esc(autoStatus)}</div>
+    <div class="tabs">${tabs.map(([id, label, on, n]) => `<button class="${toolTab === id ? 'pri' : ''}" data-tab="${id}">${label}${on && smart.ready ? ` (${n.toLocaleString('fa')})` : on ? '' : ' (خاموش)'}</button>`).join('')}</div>
+    ${body}</div>`;
+
+  $('toolsAuto').onclick = () => runAllSmartPipelines($('autoToolsMsg'));
+  $('toolsSet').onclick = () => go('#set');
+  $('main').querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { toolTab = b.dataset.tab; renderTools(); }; });
+  $('main').querySelectorAll('[data-amend]').forEach(b => {
+    b.onclick = () => { amendApprovals[b.dataset.amend] = b.dataset.val; ls.set('amendApprovals', amendApprovals); renderTools(); };
+  });
+  $('main').querySelectorAll('[data-askq]').forEach(b => { b.onclick = () => doSearch(b.dataset.askq); });
+  if ($('impD2Q')) $('impD2Q').onclick = () => $('pickDoc2Query').click();
+}
+
 // ---------------------------------------------------------------- فایل‌ها
-/** فایل‌های رهاشده؛ اگر پوشه رها شده باشد، همه‌ی فایل‌های داخلش (با زیرپوشه‌ها) */
 async function droppedFiles(dt) {
   const items = [...(dt.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
   if (!items.length) return [...dt.files];
@@ -947,35 +1883,47 @@ function renderFiles() {
   document.body.classList.remove('home');
   const total = files.reduce((s, f) => s + f.chunks.length, 0);
   $('main').innerHTML = `<div class="panel"><h3>📁 فایل‌ها</h3>
-    <p class="mut small">فایل‌های Word (docx) را اضافه کن. فقط داخل همین مرورگر خوانده و نگه‌داری می‌شوند و به هیچ جا فرستاده نمی‌شوند.
-      فایلی با همان نام دوباره اضافه شود، نسخه‌ی قبلی جایگزین می‌شود.</p>
+    <p class="mut small">فایل‌های Word (docx) را اضافه کن. فایل‌ها در همین مرورگر نگه‌داری می‌شوند.</p>
     <div class="drop" id="drop">➕ برای انتخاب فایل بزن، یا فایل‌ها (یا یک پوشه) را اینجا رها کن</div>
-    <p><button id="addDir">📂 افزودن یک پوشه</button> <span class="mut small">همه‌ی فایل‌های docx داخل پوشه و زیرپوشه‌هایش اضافه می‌شوند</span></p><div id="prog"></div>
-    ${!db.ok ? '<p class="err">این مرورگر اجازه‌ی ذخیره نمی‌دهد (مثلاً حالت خصوصی)؛ فایل‌ها با بستن صفحه پاک می‌شوند.</p>' : ''}
+    <p><button id="addDir">📂 افزودن یک پوشه</button> ${files.length ? `<button class="auto-btn" id="filesAuto">⚡ پردازش خودکار همهٔ ویژگی‌ها</button>` : ''}</p>
+    <div id="prog"></div><div id="autoFilesMsg" class="mut small">${esc(autoStatus)}</div>
+    ${!db.ok ? '<p class="err">این مرورگر اجازه‌ی ذخیره نمی‌دهد (مثلاً حالت خصوصی).</p>' : ''}
+    ${phoneMode && files.length ? `<p><button id="indexLocal" ${indexing ? 'disabled' : ''}>ساخت یا ادامهٔ ایندکس معنایی</button>
+      <button id="indexStop" ${indexing ? '' : 'hidden'}>توقف</button> <span id="indexStatus" class="mut small" aria-live="polite"></span></p>` : ''}
     <div class="files">${files.map(f => `<div class="f"><span>${esc(f.title)}</span><span class="mut small">${f.chunks.length.toLocaleString('fa')} بند · ${(f.size / 1048576).toFixed(1)} مگابایت</span>
       <button data-del="${esc(f.name)}">حذف</button></div>`).join('') || '<p class="mut">هنوز فایلی نیست.</p>'}</div>
-    ${files.length ? `<p class="mut small">جمع: ${files.length.toLocaleString('fa')} فایل، ${total.toLocaleString('fa')} بند</p><p><button id="search">🔎 برو به جستجو</button> <button id="delAll">حذف همه</button></p>` : ''}</div>`;
+    ${files.length ? `<p class="mut small">جمع: ${files.length.toLocaleString('fa')} فایل، ${total.toLocaleString('fa')} بند</p><p><button id="search">🔎 برو به جستجو</button> <button id="goTools">⚡ ابزارهای هوشمند</button> <button id="delAll">حذف همه</button></p>` : ''}</div>`;
   bindDrop($('drop'));
   $('addDir').onclick = () => $('pickDir').click();
+  if ($('filesAuto')) $('filesAuto').onclick = () => runAllSmartPipelines($('autoFilesMsg'));
+  if ($('indexLocal')) $('indexLocal').onclick = () => buildSemanticIndex(false);
+  if ($('indexStop')) $('indexStop').onclick = () => indexing?.abort();
   document.querySelectorAll('[data-del]').forEach(b => { b.onclick = async () => { if (!confirm(`«${b.dataset.del}» حذف شود؟`)) return;
-    await db.del(b.dataset.del); files = files.filter(f => f.name !== b.dataset.del); rebuild(); render(); }; });
+    indexing?.abort(); await db.del(b.dataset.del); files = files.filter(f => f.name !== b.dataset.del); rebuild(); render(); }; });
   const s = $('search'); if (s) s.onclick = () => go('');
-  const d = $('delAll'); if (d) d.onclick = async () => { if (!confirm('همه‌ی فایل‌ها حذف شوند؟')) return; for (const f of files) await db.del(f.name); files = []; rebuild(); render(); };
+  const gt = $('goTools'); if (gt) gt.onclick = () => go('#tools');
+  const d = $('delAll'); if (d) d.onclick = async () => { if (!confirm('همه‌ی فایل‌ها حذف شوند؟')) return; indexing?.abort(); for (const f of files) await db.del(f.name); files = []; rebuild(); render(); };
 }
 
 // ---------------------------------------------------------------- تنظیمات
 function renderSettings() {
   document.body.classList.remove('home');
-  $('main').innerHTML = `<div class="panel"><h3>⚙ کلمه‌های هم‌معنی</h3>
-    <p class="mut small">هر خط یک گروه، با «،» جدا شده. هر کلمه‌ی گروه جستجو شود، بقیه هم پیدا می‌شوند. اگر جستجویی نتیجه نداد چون بخشنامه کلمه‌ی دیگری به کار برده، آن را اینجا اضافه کن.</p>
-    <textarea id="syn" rows="14">${esc(synText())}</textarea>
+  $('main').innerHTML = `<div class="panel"><h3>⚡ قابلیت‌های هوشمند (فعال / غیرفعال)</h3>
+    <p class="mut small">هر قابلیتی را که نمی‌خواهی خاموش کن؛ تغییرات بلافاصله ذخیره می‌شوند.</p>
+    <div class="feat-grid">${FEATURE_META.map(([k, title, desc]) => `<label class="feat-item"><input type="checkbox" data-feat="${k}" ${feats[k] ? 'checked' : ''}><span><b>${esc(title)}</b><span class="mut small">${esc(desc)}</span></span></label>`).join('')}</div>
+    <p><button class="auto-btn" id="setAuto">⚡ ذخیره و پردازش خودکار</button> <span id="autoSetMsg" class="mut small">${esc(autoStatus)}</span></p></div>
+    <div class="panel"><h3>⚙ کلمه‌های هم‌معنی</h3>
+    <p class="mut small">هر خط یک گروه، با «،» جدا شده. هر کلمه‌ی گروه جستجو شود، بقیه هم پیدا می‌شوند.</p>
+    <textarea id="syn" rows="12">${esc(synText())}</textarea>
     <p><button class="pri" id="synSave">ذخیره</button> <button id="synReset">برگرداندن به پیش‌فرض</button> <span id="synMsg" class="mut small"></span></p></div>
     <div class="panel"><h3>💡 پیشنهاد هم‌معنی از خود متن</h3>
-    <p class="mut small">در بندهای تقریباً یکسان (مثلاً یک حکم در دو بخشنامه) کلمه‌هایی که <b>جای هم</b> آمده‌اند پیدا می‌شوند؛ مثلاً «شعبه» در یکی و «مؤسسه اعتباری» در دیگری.
-      همه‌شان هم‌معنی نیستند (مثل «جعاله/سلف» یا «بدهکار/بستانکار»)؛ نمونه را ببین و فقط درست‌ها را اضافه کن.</p>
     <p><button id="sugGo" ${ix ? '' : 'disabled'}>پیدا کردن پیشنهادها</button></p><div id="sugBox"></div></div>
-    <div class="panel"><h3>درباره</h3><p class="mut small">همه‌ی کار داخل همین صفحه انجام می‌شود: خواندن فایل‌ها، پاکسازی متن (حروف و شماره‌های به‌هم‌ریخته‌ی فایل‌های تبدیل‌شده از PDF)،
-      تقسیم به ماده و بند و تبصره، و جستجو. بدون اینترنت کار می‌کند. ذخیره‌سازی: ${db.ok ? 'حافظه‌ی همین مرورگر' : '<span class="err">در دسترس نیست</span>'}.</p></div>`;
+    <div class="panel"><h3>درباره</h3><p class="mut small">همه‌ی کار داخل همین صفحه انجام می‌شود و بدون اینترنت کار می‌کند. ذخیره‌سازی: ${db.ok ? 'حافظه‌ی همین مرورگر' : '<span class="err">در دسترس نیست</span>'}.</p></div>`;
+
+  $('main').querySelectorAll('[data-feat]').forEach(chk => {
+    chk.onchange = () => { feats[chk.dataset.feat] = chk.checked; saveFeats(); st.last = null; };
+  });
+  $('setAuto').onclick = () => runAllSmartPipelines($('autoSetMsg'));
   $('sugGo').onclick = async () => {
     const box = $('sugBox'); box.innerHTML = '<div class="bar"><i id="sugBar"></i></div>';
     const ignored = new Set(ls.get('sugIgnore', []));
@@ -991,7 +1939,7 @@ function renderSettings() {
     box.querySelectorAll('[data-sa]').forEach(b => { b.onclick = () => {
       const x = list[+b.dataset.sa], lines = $('syn').value.split('\n');
       const has = w => l => l.split(/[،,]/).map(v => v.trim()).includes(w);
-      const i = lines.findIndex(l => !l.trim().startsWith('#') && (has(x.a)(l) || has(x.b)(l)));   // اگر یکی از دو کلمه در گروهی هست، دیگری به همان گروه
+      const i = lines.findIndex(l => !l.trim().startsWith('#') && (has(x.a)(l) || has(x.b)(l)));
       if (i >= 0) { const add = [x.a, x.b].filter(w => !has(w)(lines[i])); lines[i] = lines[i].replace(/\s*$/, '') + (add.length ? '، ' + add.join('، ') : ''); } else lines.push(`${x.a}، ${x.b}`);
       $('syn').value = lines.join('\n'); $('synSave').click(); b.textContent = 'اضافه شد ✓'; b.disabled = true;
     }; });
@@ -1004,15 +1952,21 @@ function renderSettings() {
 async function init() {
   $('f2').onsubmit = e => { e.preventDefault(); doSearch($('q2').value); };
   $('goHome').onclick = () => go('');
+  $('toolsBtn2').onclick = () => go('#tools');
   $('filesBtn2').onclick = () => go('#files'); $('setBtn2').onclick = () => go('#set');
   $('pick').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
   $('pickDir').onchange = e => { addFiles(e.target.files); e.target.value = ''; };
+  $('pickDoc2Query').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try { customD2Q = JSON.parse(await f.text()); ls.set('customDoc2Query', customD2Q); await runAllSmartPipelines($('autoToolsMsg')); }
+    catch { alert('فایل JSON معتبر نیست.'); }
+  };
   mergeDefaultSynonyms();
   $('main').innerHTML = '<p class="mut" style="text-align:center;margin-top:20vh">در حال بارگذاری فایل‌های ذخیره‌شده…</p>';
-  if (!('DecompressionStream' in window)) { $('main').innerHTML = '<p class="err" style="margin-top:20vh">این مرورگر قدیمی است و نمی‌تواند فایل docx بخواند. Chrome یا Firefox جدید را امتحان کن.</p>'; return; }
+  if (!('DecompressionStream' in window)) { $('main').innerHTML = '<p class="err" style="margin-top:20vh">این مرورگر قدیمی است و نمی‌تواند فایل docx بخواند.</p>'; return; }
   const saved = await db.all();
   for (const rec of saved) {
-    if (rec.ver !== CODE_VER && rec.data) {                              // نسخه‌ی جدید برنامه: دوباره پردازش از روی همان فایل ذخیره‌شده
+    if (rec.ver !== CODE_VER && rec.data) {
       try { rec.chunks = chunkDoc(rec.title, await docxBlocks(rec.data.slice(0))); rec.ver = CODE_VER; await db.put(rec); } catch (e) { continue; }
     }
     files.push(rec);

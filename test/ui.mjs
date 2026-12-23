@@ -52,12 +52,29 @@ const body = new El('body', { class: 'home' }); body.innerHTML = bodyHtml;
 const byId = id => body.querySelector('#' + id);
 
 // ---------- IndexedDB در حافظه (فقط همان چیزی که app لازم دارد)
-const store = new Map();
-const fakeIDB = { open() { const r = {}; setTimeout(() => { r.result = { createObjectStore() {}, transaction() { const t = {}; const os = {
-    getAll() { const q = {}; q.result = [...store.values()].map(v => structuredClone(v)); setTimeout(() => t.oncomplete && t.oncomplete()); return q; },
-    put(v) { store.set(v.name, structuredClone(v)); setTimeout(() => t.oncomplete && t.oncomplete()); return {}; },
-    delete(k) { store.delete(k); setTimeout(() => t.oncomplete && t.oncomplete()); return {}; } }; t.objectStore = () => os; return t; } };
-  if (!fakeIDB.made) { fakeIDB.made = 1; r.onupgradeneeded && r.onupgradeneeded(); } r.onsuccess && r.onsuccess(); }); return r; } };
+const store = new Map(), vectorStore = new Map();
+const fakeIDB = { open() {
+  const request = {};
+  setTimeout(() => {
+    request.result = { objectStoreNames: { contains: () => false }, createObjectStore() {}, transaction() {
+      const t = {};
+      const op = result => { setTimeout(() => t.oncomplete?.()); return { result }; };
+      t.objectStore = name => {
+        const records = name === 'vectors' ? vectorStore : store;
+        return {
+          get: key => op(structuredClone(records.get(key))),
+          getAll: () => op([...records.values()].map(v => structuredClone(v))),
+          put: v => { records.set(v.name, structuredClone(v)); return op(); },
+          delete: key => { records.delete(key); return op(); },
+        };
+      };
+      return t;
+    } };
+    if (!fakeIDB.made) { fakeIDB.made = true; request.onupgradeneeded?.({ oldVersion: 0 }); }
+    request.onsuccess?.();
+  });
+  return request;
+} };
 
 // ---------- پنجره
 let hash = '';
@@ -70,7 +87,11 @@ function makeWindow() {
     addEventListener: (ev, fn) => { (listeners[ev] = listeners[ev] || []).push(fn); }, scrollTo() {},
     history: { back() { hash = w.__prev || ''; (listeners.hashchange || []).forEach(f => f()); } },
     document: { getElementById: byId, querySelectorAll: s => body.querySelectorAll(s), body } };
-  w.location = { get hash() { return hash ? '#' + hash.replace(/^#/, '') : ''; }, set hash(v) { w.__prev = hash; hash = String(v).replace(/^#/, ''); (listeners.hashchange || []).forEach(f => f()); } };
+  w.location = {
+    protocol: process.argv.includes('--phone-smoke') ? 'http:' : 'file:',
+    hostname: process.argv.includes('--phone-smoke') ? '127.0.0.1' : '',
+    get hash() { return hash ? '#' + hash.replace(/^#/, '') : ''; }, set hash(v) { w.__prev = hash; hash = String(v).replace(/^#/, ''); (listeners.hashchange || []).forEach(f => f()); } };
+  w.AbortController = AbortController; w.crypto = crypto;
   w.window = w; return w;
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -89,6 +110,57 @@ ok(!!byId('homeDir'), 'دکمه‌ی «افزودن یک پوشه» در صفح�
   ok(!/^مرابحه، فروش اقساطی$/m.test(sv) && !/^تسهیلات، وام، اعتبار$/m.test(sv), 'گروه‌های اشتباه قدیمی از فهرست ذخیره‌شده حذف شدند');
   ok(/لیزینگ، شرط تملیک/.test(sv) && /وجه التزام، جریمه تاخیر/.test(sv), 'گروه‌های پایگاه جدید به فهرست ذخیره‌شده اضافه شدند');
   ok(/کلمه‌ی خودم، واژه‌ی خودم/.test(sv), 'خط خود کاربر ماند'); }
+
+if (process.argv.includes('--phone-smoke')) {
+  const b = fs.readFileSync(DIR);
+  const doc = { name: 'demo-circular.docx', size: b.length, lastModified: 1,
+    arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) };
+  let embeddingCalls = 0;
+  const connect = window => { window.fetch = async (path, options) => {
+    if (process.env.BAKHSH_REAL_URL) return fetch(process.env.BAKHSH_REAL_URL + path, options);
+    if (path === '/api/status') return Response.json({ chat: true, embedding: true, embeddingKey: 'smoke' });
+    const body = JSON.parse(options.body);
+    if (path === '/api/embeddings') {
+      embeddingCalls++;
+      return Response.json({ vectors: body.inputs.map(() => [1, 0, 1]) });
+    }
+    const source = body.sources.find(item => /(?:۱۹|١٩) روز/.test(item.text));
+    return Response.json({ insufficient: false, claims: [{
+      text: 'مهلت تمدید ۱۹ روز است.', source: source.key, quote: source.text.split('\n')[0],
+    }] });
+  }; };
+  connect(win);
+  byId('pick').onchange({ target: { files: [doc], value: '' } });
+  await until(() => /بند — همه‌چیز/.test(text()));
+  ok(store.size === 1, 'فایل ساختگی در مرورگر ذخیره شد');
+  win.location.hash = '#files';
+  await byId('indexLocal').click();
+  ok(vectorStore.get(doc.name)?.vectors.length > 0, 'بردارهای فایل ذخیره شدند');
+  // Index again and confirm the existing file vectors are reused.
+  const callsBefore = embeddingCalls;
+  await byId('indexLocal').click();
+  ok(embeddingCalls === callsBefore && /آماده/.test(byId('indexStatus').textContent), 'ایندکس تکراری از ذخیرهٔ قبلی استفاده کرد');
+
+  win.location.hash = '';
+  byId('q1').value = 'مهلت تمدید ضمانت نامه آبی چند روز است؟';
+  byId('f1').onsubmit({ preventDefault() {} });
+  await until(() => byId('askLocal') && !byId('askLocal').disabled, 240000);
+  ok(/(?:۱۹|١٩|19) روز/.test(byId('answerLocal').textContent) && !!byId('answerLocal').querySelector('details'),
+    'سؤال فارسی خودکار همراه با نقل‌قول و متن کامل جواب داده شد');
+  // Simulate closing and reopening the browser tab with the same IndexedDB.
+  hash = '';
+  for (const key of Object.keys(listeners)) delete listeners[key];
+  body.innerHTML = bodyHtml;
+  win = makeWindow(); connect(win); vm.createContext(win); vm.runInContext(script, win);
+  await until(() => /بند — همه‌چیز/.test(text()));
+  win.location.hash = '#files';
+  const previous = embeddingCalls;
+  await byId('indexLocal').click();
+  ok(embeddingCalls === previous && /آماده/.test(byId('indexStatus').textContent), 'ایندکس پس از بازکردن دوبارهٔ صفحه در دسترس بود');
+  await body.querySelector('[data-del]').click();
+  ok(store.size === 0 && vectorStore.size === 0, 'حذف فایل، ایندکس همان فایل را هم پاک کرد');
+  process.exit(fails ? 1 : 0);
+}
 
 const fileObjs = fs.readdirSync(DIR).filter(f => f.endsWith('.docx')).map(name => { const b = fs.readFileSync(DIR + name); return { name, size: b.length, lastModified: 1, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }; });
 fileObjs.forEach((f, i) => { f.webkitRelativePath = `بخشنامه‌ها/${i % 2 ? 'زیرپوشه/' : ''}${f.name}`; });

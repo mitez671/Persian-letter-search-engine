@@ -1,10 +1,11 @@
 // ارزیابی جستجو: سؤال‌ها و بندهایی که باید در ۸ نتیجه‌ی اول باشند. node test/eval.mjs [فایل هم‌معنی]
 import fs from 'node:fs';
+import { join } from 'node:path';
 import { docxBlocks } from '../src/docx.js';
 import { chunkDoc } from '../src/chunk.js';
 import { buildIndex, search, parseSynonyms } from '../src/search.js';
-const dir = '/sdcard/Download/programming/Dastoorolamal/', chunks = [];
-for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.docx'))) { const b = fs.readFileSync(dir + f); chunks.push(...chunkDoc(f.replace('.docx', ''), await docxBlocks(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)))); }
+const dir = process.env.BAKHSH_TEST_DOCS || '/sdcard/Download/programming/Dastoorolamal/', chunks = [];
+for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.docx'))) { const b = fs.readFileSync(join(dir, f)); chunks.push(...chunkDoc(f.replace('.docx', ''), await docxBlocks(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)))); }
 const ix = buildIndex(chunks), syn = parseSynonyms(fs.readFileSync(process.argv.slice(2).find(a => !a.startsWith('-')) || new URL('../src/synonyms.txt', import.meta.url), 'utf8'));
 const Q = JSON.parse(fs.readFileSync(new URL(process.env.EVAL || './eval.json', import.meta.url), 'utf8')); let hit = 0, tot = 0, rr = 0;
 for (const { q, want } of Q) {

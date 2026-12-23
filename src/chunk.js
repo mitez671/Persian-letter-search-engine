@@ -51,7 +51,10 @@ export function chunkDoc(file, blocks) {
   for (const it of items) {
     if (it.type === 'table') {
       flush();
-      const rows = it.rows.map(r => r.map(c => fixRtl(clean(c))).reverse());   // ستون‌ها در فایل راست‌به‌چپ ذخیره شده‌اند
+      const rawRows = it.rows.map(r => r.map(c => fixRtl(clean(c))));
+      const h0 = rawRows[0] || [];
+      const looksReversed = h0.length >= 2 && (/^صفحه$/.test(h0[0]) || /^ردیف$/.test(h0[h0.length - 1]));
+      const rows = looksReversed ? rawRows.map(r => [...r].reverse()) : rawRows;   // فقط اگر جدول وارونه بود برعکس می‌شود
       const head = rows[0];
       const isHead = head.every(c => c && c.length < 40 && !/^[\d٠-٩۰-۹]+$/.test(c));
       if (isHead && head.some(c => /^صفحه$/.test(c))) continue;                  // جدول فهرست مطالب

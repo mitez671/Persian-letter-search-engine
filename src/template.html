@@ -2,21 +2,22 @@
 <html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>جستجو در بخشنامه‌ها</title>
 <style>
-:root{--bg:#f6f7f9;--fg:#15181e;--mut:#646d7d;--card:#fff;--bd:#e1e4e9;--acc:#1a56db;--accbg:#e8efff;--hit:#ffe58a;--ok:#0a7a4b;--warn:#b54708;--link:#1a0dab;--path:#0b6b3a}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--fg:#e7e9ee;--mut:#9aa3b2;--card:#171a20;--bd:#2a2f38;--acc:#7aa2ff;--accbg:#1b2540;--hit:#6b5600;--ok:#4ade80;--warn:#fbbf24;--link:#9db7ff;--path:#5fd39a}}
+:root{--bg:#f6f7f9;--fg:#15181e;--mut:#646d7d;--card:#fff;--bd:#e1e4e9;--acc:#1a56db;--accbg:#e8efff;--hit:#ffe58a;--ok:#0a7a4b;--okbg:#e7f8ef;--warn:#b54708;--warnbg:#fff6e5;--bad:#b42318;--badbg:#fee4e2;--link:#1a0dab;--path:#0b6b3a}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--fg:#e7e9ee;--mut:#9aa3b2;--card:#171a20;--bd:#2a2f38;--acc:#7aa2ff;--accbg:#1b2540;--hit:#6b5600;--ok:#4ade80;--okbg:#132a1d;--warn:#fbbf24;--warnbg:#2e2208;--bad:#f87171;--badbg:#331414;--link:#9db7ff;--path:#5fd39a}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.85 Vazirmatn,Tahoma,sans-serif}
 button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--card);color:var(--fg);border-radius:8px;padding:3px 10px}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.5;cursor:default}
+button.auto-btn{background:linear-gradient(135deg,var(--acc),#0b6b3a);border:0;color:#fff;font-weight:bold;padding:7px 16px;border-radius:10px}
 a{color:var(--link)}
-.wrap{max-width:860px;margin:0 auto;padding:0 14px}
+.wrap{max-width:920px;margin:0 auto;padding:0 14px}
 header{background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
 header .wrap{display:flex;gap:8px;align-items:center;padding-top:8px;padding-bottom:8px;flex-wrap:wrap}
 header .logo{font-weight:bold;white-space:nowrap;cursor:pointer}
-.sbox{flex:1;min-width:220px;display:flex;border:1px solid var(--bd);border-radius:24px;background:var(--bg);overflow:hidden}
+.sbox{flex:1;min-width:200px;display:flex;border:1px solid var(--bd);border-radius:24px;background:var(--bg);overflow:hidden}
 .sbox input{flex:1;border:0;background:transparent;color:var(--fg);font:inherit;padding:7px 14px;outline:none;min-width:0}
 .sbox button{border:0;border-radius:0;background:transparent;padding:0 14px}
 body.home header{display:none}
-.hero{text-align:center;padding:12vh 0 4vh}.hero h1{font-size:26px;margin:0 0 6px}.hero .sbox{max-width:640px;margin:18px auto 10px}
+.hero{text-align:center;padding:10vh 0 4vh}.hero h1{font-size:26px;margin:0 0 6px}.hero .sbox{max-width:640px;margin:18px auto 10px}
 .hero .sbox input{padding:11px 18px;font-size:16px}
 .mut{color:var(--mut)}.small{font-size:12.5px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
@@ -29,25 +30,51 @@ body.home header{display:none}
 .res .snip{overflow-wrap:anywhere}.res .full{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin:6px 0}
 .res .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}.res .acts button{font-size:12px;padding:1px 9px}
 .ctx{white-space:pre-wrap;color:var(--mut);border-right:3px solid var(--bd);padding-right:8px;margin:6px 0;font-size:14px}
-.tag{font-size:11px;border-radius:4px;padding:0 6px;margin-inline-start:4px;border:1px solid var(--bd);color:var(--mut)}.tag.f{color:var(--warn);border-color:var(--warn)}
+.tag{font-size:11px;border-radius:4px;padding:0 6px;margin-inline-start:4px;border:1px solid var(--bd);color:var(--mut)}
+.tag.f{color:var(--warn);border-color:var(--warn);background:var(--warnbg)}
+.tag.bad{color:var(--bad);border-color:var(--bad);background:var(--badbg)}
+.tag.ok{color:var(--ok);border-color:var(--ok);background:var(--okbg)}
 .sim{font-size:12px;font-weight:bold;color:var(--ok);margin-inline-start:6px}
 mark{background:var(--hit);color:inherit;border-radius:3px;padding:0 1px}
 .panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:12px 0}
 .panel h3{margin:0 0 6px;font-size:16px}
 .drop{border:2px dashed var(--bd);border-radius:12px;padding:18px;text-align:center;margin:10px 0}.drop.over{border-color:var(--acc);background:var(--accbg)}
-.files .f{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd);font-size:14px}.files .f span:first-child{flex:1;overflow-wrap:anywhere}
-.bar{height:4px;background:var(--bd);border-radius:2px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+.files .f{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd);font-size:14px;flex-wrap:wrap}.files .f span:first-child{flex:1;overflow-wrap:anywhere}
+.bar{height:5px;background:var(--bd);border-radius:3px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
 textarea{width:100%;font:13px/1.8 inherit;font-family:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px}
 .more{display:block;margin:14px auto}
 .err{color:var(--warn)}
 .fix{font-size:14px;margin:8px 0 2px}.fix b{color:var(--link)}
+.answer-claims{padding-inline-start:20px;margin:8px 0}.answer-claims li+li{margin-top:10px}
+.answer-source{margin-top:4px;color:var(--path)}.answer-source summary{cursor:pointer;overflow-wrap:anywhere}
+.answer-source blockquote{margin:8px 0;padding-inline-start:9px;border-inline-start:3px solid var(--bd);color:var(--fg)}
+.answer-full{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--fg);font-size:13px}
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin:10px 0}
+.feat-item{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);cursor:pointer;font-size:13.5px}
+.feat-item input{margin-top:5px}
+.feat-item b{display:block;font-size:14px}
+.table-wrap{overflow-x:auto;margin:8px 0}
+table.cards{width:100%;border-collapse:collapse;font-size:13px}
+table.cards th,table.cards td{border:1px solid var(--bd);padding:6px 8px;text-align:right;vertical-align:top}
+table.cards th{background:var(--bg);white-space:nowrap}
+.diff-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+@media(max-width:640px){.diff-pair{grid-template-columns:1fr}}
+.diff-box{background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px;font-size:13px}
+details.tree{margin:6px 0;padding:4px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
+details.tree summary{cursor:pointer;font-weight:bold;font-size:14px}
+.tree-items{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.amend-banner{background:var(--badbg);border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:4px 8px;font-size:12.5px;margin:4px 0}
+.def-box{background:var(--okbg);border-right:3px solid var(--ok);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
+.ref-box{background:var(--accbg);border-right:3px solid var(--acc);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 </style></head><body class="home">
 <header><div class="wrap"><span class="logo" id="goHome">🔎 بخشنامه‌ها</span>
   <form class="sbox" id="f2"><input id="q2" placeholder="جستجو در بخشنامه‌ها…" autocomplete="off"><button aria-label="جستجو">🔎</button></form>
-  <button id="filesBtn2" title="فایل‌ها">📁</button><button id="setBtn2" title="تنظیمات">⚙</button></div></header>
+  <button id="toolsBtn2" title="ابزارهای هوشمند">⚡</button><button id="filesBtn2" title="فایل‌ها">📁</button><button id="setBtn2" title="تنظیمات">⚙</button></div></header>
 <main class="wrap" id="main"></main>
 <input type="file" id="pick" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
 <input type="file" id="pickDir" webkitdirectory directory multiple hidden>
+<input type="file" id="pickDoc2Query" accept=".json,application/json" hidden>
 <script>
 /*APP*/
 </script></body></html>

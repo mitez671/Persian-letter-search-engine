@@ -12,7 +12,7 @@ const strip = (src, name) => `// ===== ${name}\n` + src
 const js = [
   `const DEFAULT_SYNONYMS = ${JSON.stringify(read('synonyms.txt'))};`,
   `const OLD_SYNONYMS = ${JSON.stringify(read('synonyms.v1.txt'))};`,          // نسخه‌ی قبلی پیش‌فرض: خط‌هایی که کنار گذاشته شده‌اند
-  ...['text.js', 'docx.js', 'chunk.js', 'search.js', 'app.js'].map(f => strip(read(f), f)),
+  ...['text.js', 'docx.js', 'chunk.js', 'search.js', 'enhancements.js', 'rag.js', 'app.js'].map(f => strip(read(f), f)),
 ].join('\n');
 const html = read('template.html').replace('/*APP*/', () => `(() => {\n'use strict';\n${js}\n})();`);
 fs.mkdirSync(new URL('./dist/', import.meta.url), { recursive: true });
