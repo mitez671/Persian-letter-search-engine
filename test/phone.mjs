@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { docxBlocks } from '../src/docx.js';
 import { chunkDoc } from '../src/chunk.js';
 import { buildIndex, findRefs, search } from '../src/search.js';
-import { collectSources, rankSources, semanticIds, validatedAnswer, vectorOf } from '../src/rag.js';
+import { collectSources, diagnoseAnswer, rankSources, semanticIds, validatedAnswer, vectorOf } from '../src/rag.js';
 import { createPhoneServer } from '../phone/server.mjs';
 
 const question = 'حداکثر مهلت تمدید ضمانت‌نامهٔ آبی چقدر است؟';
@@ -40,6 +40,16 @@ assert.equal(validatedAnswer({ claims: [
   { ...claim, source: 17 }, { ...claim, text: 'مهلت تمدید ۱۹ ماه است.' },
   { ...claim, text: 'مهلت تمدید ۲۹ روز است.' }, { ...claim, quote: 'نقل‌قولی که در مستند وجود ندارد.' },
 ] }, evidence).length, 0);
+assert.equal(validatedAnswer({ claims: [
+  { text: 'طبق ماده ۳۵ مهلت تمدید ۱۹ روز است.', source: 1, quote: 'حداكثر مهلت تمدید ضمانت نامه آبی 19 روز است' },
+  { text: 'مهلت تمدید ۱۹ روز است.', source: 1, quote: 'حداکثر مهلت … ۱۹ روز است.' },
+  { text: 'تمدید متوقف می‌شود.', source: 2, quote: 'تمدید متوقف می شود' },
+] }, evidence).length, 3);
+const diag = diagnoseAnswer({ insufficient: false, claims: [
+  { ...claim, text: 'مهلت تمدید ۲۹ روز است.' },
+  { ...claim, quote: 'نقل‌قولی که اصلاً وجود ندارد.' },
+] }, evidence);
+assert.deepEqual(diag.rejected.map(r => r.reason), ['number_mismatch', 'quote_mismatch']);
 
 const fixture = process.argv[2];
 assert.ok(fixture, 'Pass the generated synthetic DOCX path.');

@@ -1,6 +1,6 @@
 // Hybrid retrieval and verification of evidence returned by the local model.
 import { parentOf } from './search.js';
-import { toLatinDigits, tokens } from './text.js';
+import { clean, toLatinDigits, tokens } from './text.js';
 import { selectSmartExcerpt, findDefinitionsFor, binaryShortlist, quantizeBinary } from './enhancements.js';
 
 export function vectorOf(values) {
@@ -76,16 +76,17 @@ export function collectSources(index, ranked, includeSiblings = true, opts = {})
     }
   }
 
-  let budget = 2500;
-  const order = [...top, ...new Set(refLinked), ...new Set(defLinked), ...new Set(neighbors), ...ranked];
+  let budget = opts?.budget || 1500;
+  const maxSources = opts?.maxSources || 5;
+  const order = [...ranked.slice(0, 3), ...neighbors.slice(0, 2), ...new Set(refLinked), ...new Set(defLinked), ...new Set(neighbors), ...ranked];
   for (const id of order) {
     const chunk = index.chunks[id];
-    if (!chunk || chunk.form || seen.has(id) || sources.length >= 8 || budget < 130) continue;
+    if (!chunk || chunk.form || seen.has(id) || sources.length >= maxSources || budget < 130) continue;
     seen.add(id);
     const amendTag = amendmentNotes?.get(id);
     const rawLabel = sourceLabel(chunk) + (amendTag ? ` [⚠ ${amendTag}]` : '');
     const label = rawLabel.slice(0, 170);
-    const maxText = Math.min(560, budget - label.length);
+    const maxText = Math.min(480, budget - label.length);
     if (maxText < 70) continue;
     const text = chunk.text.length > maxText
       ? (smartExcerpt
@@ -99,25 +100,80 @@ export function collectSources(index, ranked, includeSiblings = true, opts = {})
   return sources;
 }
 
-const quoteText = value => toLatinDigits(value).replace(/\u200c/g, ' ').replace(/[،,؛:«»"']/g, ' ').replace(/\s+/g, ' ').trim();
+const quoteText = value => toLatinDigits(clean(value))
+  .replace(/\u200c/g, ' ')
+  .replace(/[أإآ]/g, 'ا').replace(/ؤ/g, 'و').replace(/ئ/g, 'ی').replace(/ء/g, '')
+  .replace(/[،,؛:«»"'().…\-–—/|]+/g, ' ')
+  .replace(/\s+/g, ' ').trim();
 const quantities = text => [...quoteText(text).matchAll(/\d+(?:[.٫٬,،/\-]\d+)*(?:\s*(?:درصد|در\s+صد|[%٪]|ریال|تومان|روز|ماه|سال|ساعت|هفته|میلیارد|میلیون|هزار))?/g)].map(m =>
   m[0].replace(/[٬,،\s]/g, '').replace('٫', '.').replace(/[٪%]/g, 'درصد'));
 
-export function validatedAnswer(data, sources) {
-  if (!Array.isArray(data?.claims)) return [];
+function quoteMatches(sourceText, quote) {
+  const srcNorm = quoteText(sourceText);
+  const qNorm = quoteText(quote);
+  if (qNorm.length < 8) return false;
+  if (srcNorm.includes(qNorm)) return true;
+
+  // Handle ellipsis-separated quotes (e.g. from selectSmartExcerpt or concise model quotes).
+  if (quote.includes('...') || quote.includes('…')) {
+    const parts = quote.split(/\.{3,}|…+/).map(quoteText).filter(p => p.length >= 6);
+    if (parts.length) {
+      let pos = 0;
+      const allInOrder = parts.every(part => {
+        const at = srcNorm.indexOf(part, pos);
+        if (at < 0) return false;
+        pos = at + part.length;
+        return true;
+      });
+      if (allInOrder) return true;
+    }
+  }
+
+  // Soft word-overlap fallback for minor wording/punctuation drift while still locking every quantity.
+  const srcNums = new Set(quantities(sourceText));
+  if (quantities(quote).some(v => !srcNums.has(v))) return false;
+  const srcWords = new Set(srcNorm.split(' ').filter(w => w.length >= 2 || /\d/.test(w)));
+  const qWords = qNorm.split(' ').filter(w => w.length >= 2 || /\d/.test(w));
+  if (qWords.length < 2) return false;
+  const hits = qWords.filter(w => srcWords.has(w)).length;
+  return hits / qWords.length >= 0.85;
+}
+
+export function diagnoseAnswer(data, sources) {
+  const modelInsufficient = Boolean(data?.insufficient);
+  if (!Array.isArray(data?.claims)) return { valid: [], rejected: [], modelInsufficient };
   const byKey = new Map(sources.map(source => [source.key, source]));
-  const claims = [];
+  const valid = [], rejected = [];
   for (const claim of data.claims.slice(0, 4)) {
     const source = byKey.get(claim?.source);
-    if (!source || typeof claim.text !== 'string' || typeof claim.quote !== 'string') continue;
+    if (!source || typeof claim.text !== 'string' || typeof claim.quote !== 'string') {
+      rejected.push({ claim, reason: 'invalid_source' });
+      continue;
+    }
     const text = claim.text.trim(), quote = claim.quote.trim();
-    if (!text || text.length > 650 || quote.length > 560 || quoteText(quote).length < 12) continue;
-    if (!quoteText(source.text).includes(quoteText(quote))) continue;
-    const supported = new Set(quantities(quote));
-    if (quantities(text).some(value => !supported.has(value))) continue;
-    claims.push({ text, quote, source });
+    if (!text || text.length > 650 || quote.length > 560 || quoteText(quote).length < 8) {
+      rejected.push({ claim, reason: 'short_quote', source });
+      continue;
+    }
+    if (!quoteMatches(source.text, quote)) {
+      rejected.push({ claim, reason: 'quote_mismatch', source });
+      continue;
+    }
+    const supported = new Set([...quantities(quote), ...quantities(source.label || '')]);
+    // Allow bare reference numbers explicitly named as ماده/تبصره/بند in source.text.
+    const refNums = [...quoteText(source.text).matchAll(/(?:ماده|تبصره|بند)\s+(\d+)/g)].map(m => m[1]);
+    for (const rn of refNums) supported.add(rn);
+    if (quantities(text).some(value => !supported.has(value))) {
+      rejected.push({ claim, reason: 'number_mismatch', source });
+      continue;
+    }
+    valid.push({ text, quote, source });
   }
-  return claims;
+  return { valid, rejected, modelInsufficient };
+}
+
+export function validatedAnswer(data, sources) {
+  return diagnoseAnswer(data, sources).valid;
 }
 
 async function ragRequest(path, body, signal) {

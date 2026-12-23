@@ -3,7 +3,7 @@ import { docxBlocks } from './docx.js';
 import { chunkDoc } from './chunk.js';
 import { buildIndex, search, similar, snippet, parseSynonyms, highlightTerms, parseQuery, findRefs, parentOf, suggestSynonyms, prepQuery } from './search.js';
 import { tokens } from './text.js';
-import { semanticIds, rankSources, collectSources, validatedAnswer, ragStatus, ragAnswer, ragQuery, ragFileKey, ragFileVectors } from './rag.js';
+import { semanticIds, rankSources, collectSources, diagnoseAnswer, ragStatus, ragAnswer, ragQuery, ragFileKey, ragFileVectors } from './rag.js';
 import {
   DEFAULT_FEATURES, buildRefGraph, detectAmendments, buildDefinitions, findDefinitionsFor,
   buildDocTree, detectConflicts, buildRuleCards, buildDoc2Query, rerankIds, normFaText,
@@ -412,16 +412,38 @@ async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
       return;
     }
     box.innerHTML = '<p class="mut">در حال نوشتن پاسخ مستند…</p>';
+    const t0 = performance.now();
     const data = await ragAnswer(question, sources, run.signal);
     if (!isCurrent()) return;
-    const claims = validatedAnswer(data, sources);
-    const partial = data.insufficient || !claims.length || claims.length < data.claims.length;
-    box.innerHTML = (partial ? '<p class="mut">مستندات برای پاسخ کامل کافی نبود یا بخشی از پاسخ قابل تأیید نبود.</p>' : '') +
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    const { valid: claims, rejected, modelInsufficient } = diagnoseAnswer(data, sources);
+    const reasonText = r => ({
+      invalid_source: 'شمارهٔ منبع معتبر نبود',
+      short_quote: 'نقل‌قول بیش از حد کوتاه بود',
+      quote_mismatch: 'نقل‌قول با متن منبع نخواند',
+      number_mismatch: 'عدد یا واحد پاسخ با نقل‌قول مطابقت نداشت',
+    }[r] || 'قابل تأیید نبود');
+    let statusMsg = '';
+    if (!claims.length && rejected.length) statusMsg = 'مدل پاسخ تولید کرد، اما در بررسی خودکار با متن منبع تأیید نشد.';
+    else if (!claims.length && modelInsufficient) statusMsg = 'مدل با توجه به بندهای ارسال‌شده نتوانست حکم قطعی پیدا کند.';
+    else if (claims.length && (modelInsufficient || rejected.length)) {
+      statusMsg = rejected.length
+        ? `${rejected.length.toLocaleString('fa')} گزارهٔ دیگر در بررسی خودکار تأیید نشد.`
+        : 'مستندات برای پاسخ کاملاً قطعی کافی نبود؛ موارد تأییدشده در زیر آمده است.';
+    }
+    const rejectedHtml = rejected.length
+      ? '<details class="mut small"><summary>مشاهدهٔ پاسخ تأییدنشدهٔ مدل (' + rejected.length.toLocaleString('fa') + ' مورد)</summary><ul>' +
+        rejected.map(({ claim, reason, source }) =>
+          `<li><b>${esc(reasonText(reason))}</b>${source ? ` (${esc(source.label)})` : ''}: ${esc(claim?.text || '')}` +
+          (claim?.quote ? `<br><span class="mut">نقل‌قول مدل: «${esc(claim.quote)}»</span>` : '') + '</li>').join('') + '</ul></details>'
+      : '';
+    box.innerHTML = (statusMsg ? `<p class="mut">${esc(statusMsg)}</p>` : '') +
       (claims.length ? '<ul class="answer-claims">' + claims.map(({ text, quote, source }) =>
         `<li>${esc(text)}<details class="answer-source"><summary>${esc(source.label)}</summary><blockquote>${esc(quote)}</blockquote><p class="answer-full">${esc(index.chunks[source.id].text)}</p></details></li>`).join('') + '</ul>'
         : '<details><summary>بندهای بازیابی‌شده</summary>' +
           sources.slice(0, 4).map(source => `<p><b>${esc(source.label)}</b><br>${esc(index.chunks[source.id].text)}</p>`).join('') + '</details>') +
-      (note ? `<p class="mut small">${esc(note)}</p>` : '');
+      rejectedHtml +
+      `<p class="mut small">زمان پاسخ مدل: ${secs} ثانیه (${sources.length.toLocaleString('fa')} بند بررسی شد)${note ? ' · ' + esc(note) : ''}</p>`;
   } catch (error) {
     if (isCurrent()) box.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   } finally {

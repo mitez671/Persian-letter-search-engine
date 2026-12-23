@@ -97,13 +97,16 @@ trap 'exit 143' TERM
 export BAKHSH_MODEL_TOKEN
 BAKHSH_MODEL_TOKEN=$(node -e "console.log(require('node:crypto').randomBytes(24).toString('hex'))")
 
+ctx_size=${BAKHSH_CTX:-2048}
+embed_batch=${BAKHSH_EMBED_BATCH:-1024}
+
 "$llama" --model "$model_dir/$chat_file" --alias bakhshnameh-chat --host 127.0.0.1 --port "$chat_port" \
-  --api-key "$BAKHSH_MODEL_TOKEN" --jinja --ctx-size 4096 --parallel 1 --threads "$threads" --n-gpu-layers 0 &
+  --api-key "$BAKHSH_MODEL_TOKEN" --jinja --ctx-size "$ctx_size" --parallel 1 --threads "$threads" --n-gpu-layers 0 &
 pids+=("$!")
 
 if $with_embedding; then
   "$llama" --model "$model_dir/$embed_file" --alias bakhshnameh-embedding --host 127.0.0.1 --port "$embed_port" \
-    --api-key "$BAKHSH_MODEL_TOKEN" --embedding --pooling last --ctx-size 4096 --batch-size 4096 --ubatch-size 4096 \
+    --api-key "$BAKHSH_MODEL_TOKEN" --embedding --pooling last --ctx-size "$ctx_size" --batch-size "$embed_batch" --ubatch-size "$embed_batch" \
     --parallel 1 --threads "$threads" --n-gpu-layers 0 &
   pids+=("$!")
   # Cache keys also reflect replacements of the local model at the same path.
