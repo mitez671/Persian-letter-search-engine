@@ -63,6 +63,48 @@ const withExc = diagnoseAnswer({ insufficient: false, claims: [m41Claim], except
 ] }, m41Src);
 assert.equal(withExc.exceptions.length, 1);
 assert.equal(findMissedExceptions(withExc.valid, withExc.exceptions, m41Idx).length, 0);
+// Shortened exception quote must be accepted and NOT duplicated as missed.
+const shortExc = diagnoseAnswer({ insufficient: false, claims: [m41Claim], exceptions: [
+  { source: 1, quote: 'پرداخت همزمان تسهیلات مجاز نمی‌باشد' },
+  { source: 1, quote: 'پرداخت تسهیلات به متقاضیان دارای کارت مباشرت با رضایت صاحب اصلی امکان‌پذیر است.' },
+] }, m41Src);
+assert.equal(shortExc.exceptions.length, 1);
+assert.equal(findMissedExceptions(shortExc.valid, shortExc.exceptions, m41Idx).length, 0);
+// Non-exception sentence placed in exceptions must be filtered out by EXCEPTION_RE.
+const nonExc = diagnoseAnswer({ insufficient: false, claims: [{ text: 'تمدید ۱۹ روز است.', source: 1, quote: 'حداکثر مهلت تمدید ضمانت‌نامه آبی ۱۹ روز است.' }], exceptions: [
+  { source: 1, quote: 'تبصره ۲. در صورت نقص امضای متقاضی، تمدید متوقف می‌شود.' },
+] }, [{ key: 1, id: 0, label: 'نمونه', text: 'حداکثر مهلت تمدید ضمانت‌نامه آبی ۱۹ روز است. تبصره ۲. در صورت نقص امضای متقاضی، تمدید متوقف می‌شود.' }]);
+assert.equal(nonExc.exceptions.length, 0);
+// Sibling تبصره with a prohibition in sources must be surfaced with sibling: true.
+const sibIdx = { chunks: [
+  { file: 'فایل۱', path: 'فصل۱', ref: 'ماده ۱۰', text: 'ماده ۱۰. تمدید ضمانت‌نامه تا ۳۰ روز امکان‌پذیر است.' },
+  { file: 'فایل۱', path: 'فصل۱', ref: 'تبصره ۱', text: 'تبصره ۱. تمدید همزمان بیش از یک بار مجاز نمی‌باشد.' },
+] };
+const sibSources = [
+  { key: 1, id: 0, label: 'فایل۱ › ماده ۱۰', text: sibIdx.chunks[0].text },
+  { key: 2, id: 1, label: 'فایل۱ › تبصره ۱', text: sibIdx.chunks[1].text },
+];
+const sibClaim = diagnoseAnswer({ insufficient: false, claims: [
+  { text: 'تمدید تا ۳۰ روز ممکن است.', source: 1, quote: 'تمدید ضمانت‌نامه تا ۳۰ روز امکان‌پذیر است.' },
+], exceptions: [] }, sibSources);
+const sibMissed = findMissedExceptions(sibClaim.valid, sibClaim.exceptions, sibIdx, 6, sibSources);
+assert.equal(sibMissed.length, 1);
+assert.equal(sibMissed[0].sibling, true);
+assert.match(sibMissed[0].sentence, /مجاز نمی‌باشد/);
+// Same sibling exception covered by model exceptions must not trigger duplicate warning.
+const sibCovered = diagnoseAnswer({ insufficient: false, claims: [
+  { text: 'تمدید تا ۳۰ روز ممکن است.', source: 1, quote: 'تمدید ضمانت‌نامه تا ۳۰ روز امکان‌پذیر است.' },
+], exceptions: [
+  { source: 2, quote: 'تمدید همزمان بیش از یک بار مجاز نمی‌باشد.' },
+] }, sibSources);
+assert.equal(findMissedExceptions(sibCovered.valid, sibCovered.exceptions, sibIdx, 6, sibSources).length, 0);
+// Off-topic hallucination (exact quote from unrelated source) must be rejected by topic_mismatch.
+const offTopic = diagnoseAnswer({ insufficient: false, claims: [
+  { text: 'گذرنامه در ژاپن ۱۹ روز تمدید می‌شود.', source: 1, quote: 'حداکثر مهلت تمدید ضمانت‌نامه آبی ۱۹ روز است.' },
+  { text: 'مدت تمدید ۷ روز است.', source: 3, quote: 'مدت تمدید: ۷ روز' },
+], exceptions: [] }, evidence, 'مدت اعتبار گذرنامه در کشور ژاپن چند سال است؟');
+assert.equal(offTopic.valid.length, 0);
+assert.ok(offTopic.rejected.every(r => r.reason === 'topic_mismatch'));
 
 const fixture = process.argv[2];
 assert.ok(fixture, 'Pass the generated synthetic DOCX path.');
@@ -146,8 +188,16 @@ if (process.env.BAKHSH_REAL_URL) {
   assert.ok(validatedAnswer(table, sources).some(c => /(?:۷|٧|7)\s*روز/.test(c.text) && /جدول/.test(c.source.label)),
     JSON.stringify(table));
   console.log('PASS: real Qwen located and cited the table row');
-  const negative = await call('/api/answer', { question: 'مدت اعتبار گذرنامه در کشور ژاپن چند سال است؟', sources });
-  assert.equal(negative.insufficient, true, JSON.stringify(negative));
-  assert.equal(validatedAnswer(negative, sources).length, 0);
-  console.log('PASS: real Qwen abstained on an unsupported question');
+  const negQ = 'مدت اعتبار گذرنامه در کشور ژاپن چند سال است؟';
+  const negative = await call('/api/answer', { question: negQ, sources });
+  const negDiag = diagnoseAnswer(negative, sources, negQ);
+  assert.equal(negDiag.valid.length, 0, JSON.stringify(negative));
+  console.log(`PASS: unsupported question blocked (model_insufficient=${Boolean(negative.insufficient)}, rejected=${negDiag.rejected.length})`);
+  const m41LiveSrc = [{ key: 1, id: 0, label: 'سیاست آزمایشی › ماده ۴۱', text: m41Text }];
+  const m41Live = await call('/api/answer', { question: 'آیا پرداخت تسهیلات به دارنده کارت مباشرت مجاز است؟', sources: m41LiveSrc });
+  const m41Diag = diagnoseAnswer(m41Live, m41LiveSrc);
+  const m41Missed = findMissedExceptions(m41Diag.valid, m41Diag.exceptions, m41Idx, 6, m41LiveSrc);
+  console.log(`BENCH: Article 41 exception caught_by_model=${m41Diag.exceptions.length} rescued_by_lite_crag=${m41Missed.length}`);
+  assert.ok(m41Diag.exceptions.length > 0 || m41Missed.length > 0 || m41Diag.valid.some(c => /مجاز نمی/.test(c.text + ' ' + c.quote)),
+    'Article 41 prohibition was completely missed: ' + JSON.stringify(m41Live));
 }

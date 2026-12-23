@@ -65,6 +65,9 @@ details.tree summary{cursor:pointer;font-weight:bold;font-size:14px}
 .tree-items{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .amend-banner{background:var(--badbg);border:1px solid var(--bad);color:var(--bad);border-radius:8px;padding:4px 8px;font-size:12.5px;margin:4px 0}
 .exc-box{background:var(--warnbg);border:1px solid var(--warn);color:var(--fg);border-radius:8px;padding:6px 10px;font-size:13px;margin:6px 0}.exc-box ul{margin:4px 0;padding-inline-start:18px}
+mark.exc-mark{background:var(--warnbg);border-bottom:2px solid var(--warn);padding:0 2px}
+.answer-foot{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:8px}
+.copy-ans-btn{font-size:12px;padding:2px 9px}
 .def-box{background:var(--okbg);border-right:3px solid var(--ok);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
 .ref-box{background:var(--accbg);border-right:3px solid var(--acc);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
@@ -1294,10 +1297,20 @@ function quoteMatches(sourceText, quote) {
   return hits / qWords.length >= 0.85;
 }
 
-function diagnoseAnswer(data, sources) {
+const GENERIC_Q_WORDS = new Set([
+  'مدت', 'سقف', 'حداکثر', 'حداقل', 'شرط', 'حکم', 'میزان', 'نحوه', 'وضعیت',
+  'چقدر', 'چند', 'ایا', 'آیا', 'چیست', 'کدام', 'کشور', 'سال', 'روز', 'ماه',
+  'هفته', 'ساعت', 'ریال', 'تومان', 'درصد', 'است', 'نیست', 'شود', 'می', 'باشد',
+  'دارد', 'اگر', 'طبق', 'ماده', 'تبصره', 'بند', 'این', 'آن', 'برای', 'که',
+]);
+
+function diagnoseAnswer(data, sources, question = '') {
   const modelInsufficient = Boolean(data?.insufficient);
   if (!Array.isArray(data?.claims)) return { valid: [], rejected: [], exceptions: [], modelInsufficient };
   const byKey = new Map(sources.map(source => [source.key, source]));
+  const qCore = question
+    ? [...new Set(tokens(question, { pairs: false }).filter(t => t.length >= 2 && !GENERIC_Q_WORDS.has(t)))]
+    : [];
   const valid = [], rejected = [], exceptions = [];
   const seenExc = new Set();
   for (const claim of data.claims.slice(0, 4)) {
@@ -1323,6 +1336,13 @@ function diagnoseAnswer(data, sources) {
       rejected.push({ claim, reason: 'number_mismatch', source });
       continue;
     }
+    if (qCore.length >= 2) {
+      const srcToks = new Set(tokens(`${source.text} ${source.label || ''}`, { pairs: false }));
+      if (!qCore.some(t => srcToks.has(t))) {
+        rejected.push({ claim, reason: 'topic_mismatch', source });
+        continue;
+      }
+    }
     valid.push({ text, quote, source });
   }
   if (Array.isArray(data?.exceptions)) {
@@ -1331,7 +1351,7 @@ function diagnoseAnswer(data, sources) {
       if (!source || typeof exc?.quote !== 'string') continue;
       const quote = exc.quote.trim();
       const qn = quoteText(quote);
-      if (qn.length < 8 || quote.length > 560 || !quoteMatches(source.text, quote)) continue;
+      if (qn.length < 8 || quote.length > 560 || !quoteMatches(source.text, quote) || !EXCEPTION_RE.test(quote)) continue;
       const dedupeKey = `${source.key}|${qn}`;
       if (seenExc.has(dedupeKey)) continue;
       // Skip if already quoted verbatim inside a verified claim for the same source.
@@ -1343,28 +1363,53 @@ function diagnoseAnswer(data, sources) {
   return { valid, rejected, exceptions, modelInsufficient };
 }
 
-/** Lite-CRAG deterministic guard: surface any exception/prohibition sentence in cited articles that the model skipped. */
-function findMissedExceptions(claims, modelExceptions, index, maxItems = 4) {
+/** Lite-CRAG deterministic guard: surface skipped exception/prohibition sentences in cited articles and sibling notes (تبصره). */
+function findMissedExceptions(claims, modelExceptions, index, maxItems = 4, sources = []) {
   if (!index || !claims?.length) return [];
   const citedSources = new Map();
+  const citedSections = new Set();
+  const citedParents = new Set();
   const covered = new Map();
-  const addCovered = (key, str) => {
+  const addCovered = (key, str, fromException = false) => {
     if (!covered.has(key)) covered.set(key, []);
     const norm = quoteText(str);
-    if (norm) covered.get(key).push(norm);
+    if (norm) covered.get(key).push({ norm, fromException });
   };
   for (const c of claims) {
     citedSources.set(c.source.key, c.source);
-    addCovered(c.source.key, c.quote);
-    addCovered(c.source.key, c.text);
+    const ch = index.chunks[c.source.id];
+    if (ch) {
+      citedSections.add(`${ch.file || ''}|${ch.path || ''}`);
+      const p = parentOf(index, c.source.id);
+      citedParents.add(p !== null ? p : c.source.id);
+    }
+    addCovered(c.source.key, c.quote, false);
+    addCovered(c.source.key, c.text, false);
   }
   for (const e of modelExceptions || []) {
-    if (citedSources.has(e.source.key)) addCovered(e.source.key, e.quote);
+    if (citedSources.has(e.source.key) || (sources || []).some(s => s.key === e.source.key)) {
+      addCovered(e.source.key, e.quote, true);
+    }
+  }
+
+  const scanTargets = [];
+  for (const [, source] of citedSources) scanTargets.push({ source, sibling: false });
+  if (Array.isArray(sources) && sources.length) {
+    for (const s of sources) {
+      if (citedSources.has(s.key)) continue;
+      const ch = index.chunks[s.id];
+      if (!ch || !/^تبصره/.test(ch.ref || '')) continue;
+      const sameSection = citedSections.has(`${ch.file || ''}|${ch.path || ''}`);
+      const p = parentOf(index, s.id);
+      const sameParent = p !== null && citedParents.has(p);
+      if (sameSection || sameParent) scanTargets.push({ source: s, sibling: true });
+    }
   }
 
   const missed = [];
   const seen = new Set();
-  for (const [key, source] of citedSources) {
+  for (const { source, sibling } of scanTargets) {
+    const key = source.key;
     const fullText = index.chunks[source.id]?.text || source.text || '';
     const sents = splitSentencesFa(fullText);
     const covList = covered.get(key) || [];
@@ -1373,18 +1418,26 @@ function findMissedExceptions(claims, modelExceptions, index, maxItems = 4) {
       const sNorm = quoteText(sent);
       if (sNorm.length < 12) continue;
       const sWords = sNorm.split(' ').filter(w => w.length >= 2 || /\d/.test(w));
-      const alreadyMentioned = covList.some(cv => {
+      const sSet = new Set(sWords);
+      const alreadyMentioned = covList.some(({ norm: cv, fromException }) => {
         if (cv.includes(sNorm) || sNorm.includes(cv)) return true;
         if (sWords.length < 3) return false;
-        const cSet = new Set(cv.split(' '));
+        const cvWords = cv.split(' ').filter(w => w.length >= 2 || /\d/.test(w));
+        const cSet = new Set(cvWords);
         const hit = sWords.filter(w => cSet.has(w)).length;
-        return hit / sWords.length >= 0.7;
+        if (hit / sWords.length >= 0.7) return true;
+        // Also suppress duplicate red alert when the model quoted a shortened version of this same exception sentence.
+        if (fromException && cvWords.length >= 3) {
+          const revHit = cvWords.filter(w => sSet.has(w)).length;
+          if (revHit / cvWords.length >= 0.7) return true;
+        }
+        return false;
       });
       if (alreadyMentioned) continue;
       const dk = `${key}|${sNorm}`;
       if (seen.has(dk)) continue;
       seen.add(dk);
-      missed.push({ source, sentence: sent });
+      missed.push({ source, sentence: sent, sibling });
       if (missed.length >= maxItems) return missed;
     }
   }
@@ -1901,8 +1954,25 @@ async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
     const data = await ragAnswer(question, sources, run.signal);
     if (!isCurrent()) return;
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    const { valid: claims, rejected, exceptions, modelInsufficient } = diagnoseAnswer(data, sources);
-    const missedExc = findMissedExceptions(claims, exceptions, index);
+    const { valid: claims, rejected, exceptions, modelInsufficient } = diagnoseAnswer(data, sources, question);
+    const amendNotes = feats.amendments ? getApprovedAmendmentNotes() : null;
+    const citedAmendments = [];
+    const seenAmendId = new Set();
+    if (amendNotes) {
+      for (const c of claims) {
+        if (amendNotes.has(c.source.id) && !seenAmendId.has(c.source.id)) {
+          seenAmendId.add(c.source.id);
+          citedAmendments.push({ label: c.source.label, note: amendNotes.get(c.source.id) });
+        }
+      }
+    }
+    const amendWarnHtml = citedAmendments.length
+      ? `<div class="amend-banner"><b>⚠ هشدار: این پاسخ به بند اصلاح‌شده / منسوخ استناد دارد:</b><ul style="margin:4px 0;padding-inline-start:18px">${citedAmendments.map(a =>
+          `<li><b>${esc(a.label)}</b> — ${esc(a.note)} (تأییدشده)</li>`).join('')}</ul></div>`
+      : '';
+    const missedAll = findMissedExceptions(claims, exceptions, index, 6, sources);
+    const missedExc = missedAll.filter(m => !m.sibling);
+    const siblingExc = missedAll.filter(m => m.sibling);
     const excHtml = exceptions.length
       ? `<div class="exc-box"><b>⚠ استثنا / ممنوعیت ذکرشده توسط مدل:</b><ul>${exceptions.map(e =>
           `<li>«${esc(e.quote)}» <span class="mut small">(${esc(e.source.label)})</span></li>`).join('')}</ul></div>`
@@ -1911,11 +1981,41 @@ async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
       ? `<div class="amend-banner"><b>⚠ قید / ممنوعیتِ جامانده در همین بند (تشخیص خودکار):</b><ul style="margin:4px 0;padding-inline-start:18px">${missedExc.map(m =>
           `<li>«${esc(m.sentence)}» <span class="small">(${esc(m.source.label)})</span></li>`).join('')}</ul></div>`
       : '';
+    const siblingHtml = siblingExc.length
+      ? `<div class="exc-box"><b>⚠ تبصرهٔ مرتبط دارای قید / ممنوعیت (تشخیص خودکار):</b><ul>${siblingExc.map(m =>
+          `<li>«${esc(m.sentence)}» <span class="mut small">(${esc(m.source.label)})</span></li>`).join('')}</ul></div>`
+      : '';
+    const markAnswerText = (fullText, quote, excList) => {
+      const safeSpan = (text, target, cls) => {
+        if (!target || target.length < 6) return null;
+        const pos = text.indexOf(target);
+        if (pos >= 0) return [pos, pos + target.length, cls];
+        return null;
+      };
+      const spans = [];
+      const qSpan = safeSpan(fullText, quote, '');
+      if (qSpan) spans.push(qSpan);
+      for (const ex of excList) {
+        const es = safeSpan(fullText, ex, 'exc-mark');
+        if (es) spans.push(es);
+      }
+      if (!spans.length) return esc(fullText);
+      spans.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+      let out = '', cur = 0;
+      for (const [s, e, cls] of spans) {
+        if (s < cur) continue;
+        out += esc(fullText.slice(cur, s));
+        out += cls ? `<mark class="${cls}">${esc(fullText.slice(s, e))}</mark>` : `<mark>${esc(fullText.slice(s, e))}</mark>`;
+        cur = e;
+      }
+      return out + esc(fullText.slice(cur));
+    };
     const reasonText = r => ({
       invalid_source: 'شمارهٔ منبع معتبر نبود',
       short_quote: 'نقل‌قول بیش از حد کوتاه بود',
       quote_mismatch: 'نقل‌قول با متن منبع نخواند',
       number_mismatch: 'عدد یا واحد پاسخ با نقل‌قول مطابقت نداشت',
+      topic_mismatch: 'موضوع سؤال با متن منبع تطابق نداشت',
     }[r] || 'قابل تأیید نبود');
     let statusMsg = '';
     if (!claims.length && rejected.length) statusMsg = 'مدل پاسخ تولید کرد، اما در بررسی خودکار با متن منبع تأیید نشد.';
@@ -1931,13 +2031,60 @@ async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
           `<li><b>${esc(reasonText(reason))}</b>${source ? ` (${esc(source.label)})` : ''}: ${esc(claim?.text || '')}` +
           (claim?.quote ? `<br><span class="mut">نقل‌قول مدل: «${esc(claim.quote)}»</span>` : '') + '</li>').join('') + '</ul></details>'
       : '';
-    box.innerHTML = (statusMsg ? `<p class="mut">${esc(statusMsg)}</p>` : '') +
-      (claims.length ? '<ul class="answer-claims">' + claims.map(({ text, quote, source }) =>
-        `<li>${esc(text)}<details class="answer-source"><summary>${esc(source.label)}</summary><blockquote>${esc(quote)}</blockquote><p class="answer-full">${esc(index.chunks[source.id].text)}</p></details></li>`).join('') + '</ul>'
+    box.innerHTML = amendWarnHtml + (statusMsg ? `<p class="mut">${esc(statusMsg)}</p>` : '') +
+      (claims.length ? '<ul class="answer-claims">' + claims.map(({ text, quote, source }) => {
+        const excForSrc = [
+          ...exceptions.filter(e => e.source.key === source.key).map(e => e.quote),
+          ...missedExc.filter(m => m.source.key === source.key).map(m => m.sentence),
+        ];
+        return `<li>${esc(text)}<details class="answer-source"><summary>${esc(source.label)}</summary><blockquote>${esc(quote)}</blockquote><p class="answer-full">${markAnswerText(index.chunks[source.id].text, quote, excForSrc)}</p></details></li>`;
+      }).join('') + '</ul>'
         : '<details><summary>بندهای بازیابی‌شده</summary>' +
           sources.slice(0, 4).map(source => `<p><b>${esc(source.label)}</b><br>${esc(index.chunks[source.id].text)}</p>`).join('') + '</details>') +
-      excHtml + missedHtml + rejectedHtml +
-      `<p class="mut small">زمان پاسخ مدل: ${secs} ثانیه (${sources.length.toLocaleString('fa')} بند بررسی شد)${note ? ' · ' + esc(note) : ''}</p>`;
+      excHtml + missedHtml + siblingHtml + rejectedHtml +
+      `<div class="answer-foot"><span class="mut small">زمان پاسخ مدل: ${secs} ثانیه (${sources.length.toLocaleString('fa')} بند بررسی شد)${note ? ' · ' + esc(note) : ''}</span>` +
+      (claims.length ? '<button type="button" class="copy-ans-btn">کپی پاسخ مستند</button>' : '') + '</div>';
+    const copyBtn = box.querySelector('.copy-ans-btn');
+    if (copyBtn) {
+      const lines = [`سؤال: ${question}`];
+      if (citedAmendments.length) {
+        lines.push('⚠ هشدار بند اصلاح‌شده / منسوخ:');
+        for (const a of citedAmendments) lines.push(`- ${a.label}: ${a.note}`);
+      }
+      lines.push('پاسخ مستند:');
+      for (const c of claims) lines.push(`- ${c.text} (${c.source.label})`);
+      if (exceptions.length) {
+        lines.push('⚠ استثنا / ممنوعیت ذکرشده توسط مدل:');
+        for (const e of exceptions) lines.push(`- «${e.quote}» (${e.source.label})`);
+      }
+      if (missedExc.length) {
+        lines.push('⚠ قید / ممنوعیت جامانده در همین بند:');
+        for (const m of missedExc) lines.push(`- «${m.sentence}» (${m.source.label})`);
+      }
+      if (siblingExc.length) {
+        lines.push('⚠ تبصرهٔ مرتبط دارای قید / ممنوعیت:');
+        for (const m of siblingExc) lines.push(`- «${m.sentence}» (${m.source.label})`);
+      }
+      const copyText = lines.join('\n');
+      copyBtn.onclick = async () => {
+        try {
+          if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(copyText);
+          else {
+            const ta = document.createElement('textarea');
+            ta.value = copyText;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          copyBtn.textContent = 'کپی شد ✓';
+          setTimeout(() => { copyBtn.textContent = 'کپی پاسخ مستند'; }, 1800);
+        } catch {
+          copyBtn.textContent = 'خطا در کپی';
+          setTimeout(() => { copyBtn.textContent = 'کپی پاسخ مستند'; }, 1800);
+        }
+      };
+    }
   } catch (error) {
     if (isCurrent()) box.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   } finally {

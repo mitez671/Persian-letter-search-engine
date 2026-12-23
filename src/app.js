@@ -460,8 +460,25 @@ async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
     const data = await ragAnswer(question, sources, run.signal);
     if (!isCurrent()) return;
     const secs = ((performance.now() - t0) / 1000).toFixed(1);
-    const { valid: claims, rejected, exceptions, modelInsufficient } = diagnoseAnswer(data, sources);
-    const missedExc = findMissedExceptions(claims, exceptions, index);
+    const { valid: claims, rejected, exceptions, modelInsufficient } = diagnoseAnswer(data, sources, question);
+    const amendNotes = feats.amendments ? getApprovedAmendmentNotes() : null;
+    const citedAmendments = [];
+    const seenAmendId = new Set();
+    if (amendNotes) {
+      for (const c of claims) {
+        if (amendNotes.has(c.source.id) && !seenAmendId.has(c.source.id)) {
+          seenAmendId.add(c.source.id);
+          citedAmendments.push({ label: c.source.label, note: amendNotes.get(c.source.id) });
+        }
+      }
+    }
+    const amendWarnHtml = citedAmendments.length
+      ? `<div class="amend-banner"><b>⚠ هشدار: این پاسخ به بند اصلاح‌شده / منسوخ استناد دارد:</b><ul style="margin:4px 0;padding-inline-start:18px">${citedAmendments.map(a =>
+          `<li><b>${esc(a.label)}</b> — ${esc(a.note)} (تأییدشده)</li>`).join('')}</ul></div>`
+      : '';
+    const missedAll = findMissedExceptions(claims, exceptions, index, 6, sources);
+    const missedExc = missedAll.filter(m => !m.sibling);
+    const siblingExc = missedAll.filter(m => m.sibling);
     const excHtml = exceptions.length
       ? `<div class="exc-box"><b>⚠ استثنا / ممنوعیت ذکرشده توسط مدل:</b><ul>${exceptions.map(e =>
           `<li>«${esc(e.quote)}» <span class="mut small">(${esc(e.source.label)})</span></li>`).join('')}</ul></div>`
@@ -470,11 +487,41 @@ async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
       ? `<div class="amend-banner"><b>⚠ قید / ممنوعیتِ جامانده در همین بند (تشخیص خودکار):</b><ul style="margin:4px 0;padding-inline-start:18px">${missedExc.map(m =>
           `<li>«${esc(m.sentence)}» <span class="small">(${esc(m.source.label)})</span></li>`).join('')}</ul></div>`
       : '';
+    const siblingHtml = siblingExc.length
+      ? `<div class="exc-box"><b>⚠ تبصرهٔ مرتبط دارای قید / ممنوعیت (تشخیص خودکار):</b><ul>${siblingExc.map(m =>
+          `<li>«${esc(m.sentence)}» <span class="mut small">(${esc(m.source.label)})</span></li>`).join('')}</ul></div>`
+      : '';
+    const markAnswerText = (fullText, quote, excList) => {
+      const safeSpan = (text, target, cls) => {
+        if (!target || target.length < 6) return null;
+        const pos = text.indexOf(target);
+        if (pos >= 0) return [pos, pos + target.length, cls];
+        return null;
+      };
+      const spans = [];
+      const qSpan = safeSpan(fullText, quote, '');
+      if (qSpan) spans.push(qSpan);
+      for (const ex of excList) {
+        const es = safeSpan(fullText, ex, 'exc-mark');
+        if (es) spans.push(es);
+      }
+      if (!spans.length) return esc(fullText);
+      spans.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+      let out = '', cur = 0;
+      for (const [s, e, cls] of spans) {
+        if (s < cur) continue;
+        out += esc(fullText.slice(cur, s));
+        out += cls ? `<mark class="${cls}">${esc(fullText.slice(s, e))}</mark>` : `<mark>${esc(fullText.slice(s, e))}</mark>`;
+        cur = e;
+      }
+      return out + esc(fullText.slice(cur));
+    };
     const reasonText = r => ({
       invalid_source: 'شمارهٔ منبع معتبر نبود',
       short_quote: 'نقل‌قول بیش از حد کوتاه بود',
       quote_mismatch: 'نقل‌قول با متن منبع نخواند',
       number_mismatch: 'عدد یا واحد پاسخ با نقل‌قول مطابقت نداشت',
+      topic_mismatch: 'موضوع سؤال با متن منبع تطابق نداشت',
     }[r] || 'قابل تأیید نبود');
     let statusMsg = '';
     if (!claims.length && rejected.length) statusMsg = 'مدل پاسخ تولید کرد، اما در بررسی خودکار با متن منبع تأیید نشد.';
@@ -490,13 +537,60 @@ async function askLocal(q, direct, keyword, onlyRef, exactPhrase) {
           `<li><b>${esc(reasonText(reason))}</b>${source ? ` (${esc(source.label)})` : ''}: ${esc(claim?.text || '')}` +
           (claim?.quote ? `<br><span class="mut">نقل‌قول مدل: «${esc(claim.quote)}»</span>` : '') + '</li>').join('') + '</ul></details>'
       : '';
-    box.innerHTML = (statusMsg ? `<p class="mut">${esc(statusMsg)}</p>` : '') +
-      (claims.length ? '<ul class="answer-claims">' + claims.map(({ text, quote, source }) =>
-        `<li>${esc(text)}<details class="answer-source"><summary>${esc(source.label)}</summary><blockquote>${esc(quote)}</blockquote><p class="answer-full">${esc(index.chunks[source.id].text)}</p></details></li>`).join('') + '</ul>'
+    box.innerHTML = amendWarnHtml + (statusMsg ? `<p class="mut">${esc(statusMsg)}</p>` : '') +
+      (claims.length ? '<ul class="answer-claims">' + claims.map(({ text, quote, source }) => {
+        const excForSrc = [
+          ...exceptions.filter(e => e.source.key === source.key).map(e => e.quote),
+          ...missedExc.filter(m => m.source.key === source.key).map(m => m.sentence),
+        ];
+        return `<li>${esc(text)}<details class="answer-source"><summary>${esc(source.label)}</summary><blockquote>${esc(quote)}</blockquote><p class="answer-full">${markAnswerText(index.chunks[source.id].text, quote, excForSrc)}</p></details></li>`;
+      }).join('') + '</ul>'
         : '<details><summary>بندهای بازیابی‌شده</summary>' +
           sources.slice(0, 4).map(source => `<p><b>${esc(source.label)}</b><br>${esc(index.chunks[source.id].text)}</p>`).join('') + '</details>') +
-      excHtml + missedHtml + rejectedHtml +
-      `<p class="mut small">زمان پاسخ مدل: ${secs} ثانیه (${sources.length.toLocaleString('fa')} بند بررسی شد)${note ? ' · ' + esc(note) : ''}</p>`;
+      excHtml + missedHtml + siblingHtml + rejectedHtml +
+      `<div class="answer-foot"><span class="mut small">زمان پاسخ مدل: ${secs} ثانیه (${sources.length.toLocaleString('fa')} بند بررسی شد)${note ? ' · ' + esc(note) : ''}</span>` +
+      (claims.length ? '<button type="button" class="copy-ans-btn">کپی پاسخ مستند</button>' : '') + '</div>';
+    const copyBtn = box.querySelector('.copy-ans-btn');
+    if (copyBtn) {
+      const lines = [`سؤال: ${question}`];
+      if (citedAmendments.length) {
+        lines.push('⚠ هشدار بند اصلاح‌شده / منسوخ:');
+        for (const a of citedAmendments) lines.push(`- ${a.label}: ${a.note}`);
+      }
+      lines.push('پاسخ مستند:');
+      for (const c of claims) lines.push(`- ${c.text} (${c.source.label})`);
+      if (exceptions.length) {
+        lines.push('⚠ استثنا / ممنوعیت ذکرشده توسط مدل:');
+        for (const e of exceptions) lines.push(`- «${e.quote}» (${e.source.label})`);
+      }
+      if (missedExc.length) {
+        lines.push('⚠ قید / ممنوعیت جامانده در همین بند:');
+        for (const m of missedExc) lines.push(`- «${m.sentence}» (${m.source.label})`);
+      }
+      if (siblingExc.length) {
+        lines.push('⚠ تبصرهٔ مرتبط دارای قید / ممنوعیت:');
+        for (const m of siblingExc) lines.push(`- «${m.sentence}» (${m.source.label})`);
+      }
+      const copyText = lines.join('\n');
+      copyBtn.onclick = async () => {
+        try {
+          if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(copyText);
+          else {
+            const ta = document.createElement('textarea');
+            ta.value = copyText;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          copyBtn.textContent = 'کپی شد ✓';
+          setTimeout(() => { copyBtn.textContent = 'کپی پاسخ مستند'; }, 1800);
+        } catch {
+          copyBtn.textContent = 'خطا در کپی';
+          setTimeout(() => { copyBtn.textContent = 'کپی پاسخ مستند'; }, 1800);
+        }
+      };
+    }
   } catch (error) {
     if (isCurrent()) box.innerHTML = `<p class="err">${esc(error.message)}</p>`;
   } finally {

@@ -139,10 +139,20 @@ function quoteMatches(sourceText, quote) {
   return hits / qWords.length >= 0.85;
 }
 
-export function diagnoseAnswer(data, sources) {
+const GENERIC_Q_WORDS = new Set([
+  'مدت', 'سقف', 'حداکثر', 'حداقل', 'شرط', 'حکم', 'میزان', 'نحوه', 'وضعیت',
+  'چقدر', 'چند', 'ایا', 'آیا', 'چیست', 'کدام', 'کشور', 'سال', 'روز', 'ماه',
+  'هفته', 'ساعت', 'ریال', 'تومان', 'درصد', 'است', 'نیست', 'شود', 'می', 'باشد',
+  'دارد', 'اگر', 'طبق', 'ماده', 'تبصره', 'بند', 'این', 'آن', 'برای', 'که',
+]);
+
+export function diagnoseAnswer(data, sources, question = '') {
   const modelInsufficient = Boolean(data?.insufficient);
   if (!Array.isArray(data?.claims)) return { valid: [], rejected: [], exceptions: [], modelInsufficient };
   const byKey = new Map(sources.map(source => [source.key, source]));
+  const qCore = question
+    ? [...new Set(tokens(question, { pairs: false }).filter(t => t.length >= 2 && !GENERIC_Q_WORDS.has(t)))]
+    : [];
   const valid = [], rejected = [], exceptions = [];
   const seenExc = new Set();
   for (const claim of data.claims.slice(0, 4)) {
@@ -168,6 +178,13 @@ export function diagnoseAnswer(data, sources) {
       rejected.push({ claim, reason: 'number_mismatch', source });
       continue;
     }
+    if (qCore.length >= 2) {
+      const srcToks = new Set(tokens(`${source.text} ${source.label || ''}`, { pairs: false }));
+      if (!qCore.some(t => srcToks.has(t))) {
+        rejected.push({ claim, reason: 'topic_mismatch', source });
+        continue;
+      }
+    }
     valid.push({ text, quote, source });
   }
   if (Array.isArray(data?.exceptions)) {
@@ -176,7 +193,7 @@ export function diagnoseAnswer(data, sources) {
       if (!source || typeof exc?.quote !== 'string') continue;
       const quote = exc.quote.trim();
       const qn = quoteText(quote);
-      if (qn.length < 8 || quote.length > 560 || !quoteMatches(source.text, quote)) continue;
+      if (qn.length < 8 || quote.length > 560 || !quoteMatches(source.text, quote) || !EXCEPTION_RE.test(quote)) continue;
       const dedupeKey = `${source.key}|${qn}`;
       if (seenExc.has(dedupeKey)) continue;
       // Skip if already quoted verbatim inside a verified claim for the same source.
@@ -188,28 +205,53 @@ export function diagnoseAnswer(data, sources) {
   return { valid, rejected, exceptions, modelInsufficient };
 }
 
-/** Lite-CRAG deterministic guard: surface any exception/prohibition sentence in cited articles that the model skipped. */
-export function findMissedExceptions(claims, modelExceptions, index, maxItems = 4) {
+/** Lite-CRAG deterministic guard: surface skipped exception/prohibition sentences in cited articles and sibling notes (تبصره). */
+export function findMissedExceptions(claims, modelExceptions, index, maxItems = 4, sources = []) {
   if (!index || !claims?.length) return [];
   const citedSources = new Map();
+  const citedSections = new Set();
+  const citedParents = new Set();
   const covered = new Map();
-  const addCovered = (key, str) => {
+  const addCovered = (key, str, fromException = false) => {
     if (!covered.has(key)) covered.set(key, []);
     const norm = quoteText(str);
-    if (norm) covered.get(key).push(norm);
+    if (norm) covered.get(key).push({ norm, fromException });
   };
   for (const c of claims) {
     citedSources.set(c.source.key, c.source);
-    addCovered(c.source.key, c.quote);
-    addCovered(c.source.key, c.text);
+    const ch = index.chunks[c.source.id];
+    if (ch) {
+      citedSections.add(`${ch.file || ''}|${ch.path || ''}`);
+      const p = parentOf(index, c.source.id);
+      citedParents.add(p !== null ? p : c.source.id);
+    }
+    addCovered(c.source.key, c.quote, false);
+    addCovered(c.source.key, c.text, false);
   }
   for (const e of modelExceptions || []) {
-    if (citedSources.has(e.source.key)) addCovered(e.source.key, e.quote);
+    if (citedSources.has(e.source.key) || (sources || []).some(s => s.key === e.source.key)) {
+      addCovered(e.source.key, e.quote, true);
+    }
+  }
+
+  const scanTargets = [];
+  for (const [, source] of citedSources) scanTargets.push({ source, sibling: false });
+  if (Array.isArray(sources) && sources.length) {
+    for (const s of sources) {
+      if (citedSources.has(s.key)) continue;
+      const ch = index.chunks[s.id];
+      if (!ch || !/^تبصره/.test(ch.ref || '')) continue;
+      const sameSection = citedSections.has(`${ch.file || ''}|${ch.path || ''}`);
+      const p = parentOf(index, s.id);
+      const sameParent = p !== null && citedParents.has(p);
+      if (sameSection || sameParent) scanTargets.push({ source: s, sibling: true });
+    }
   }
 
   const missed = [];
   const seen = new Set();
-  for (const [key, source] of citedSources) {
+  for (const { source, sibling } of scanTargets) {
+    const key = source.key;
     const fullText = index.chunks[source.id]?.text || source.text || '';
     const sents = splitSentencesFa(fullText);
     const covList = covered.get(key) || [];
@@ -218,18 +260,26 @@ export function findMissedExceptions(claims, modelExceptions, index, maxItems = 
       const sNorm = quoteText(sent);
       if (sNorm.length < 12) continue;
       const sWords = sNorm.split(' ').filter(w => w.length >= 2 || /\d/.test(w));
-      const alreadyMentioned = covList.some(cv => {
+      const sSet = new Set(sWords);
+      const alreadyMentioned = covList.some(({ norm: cv, fromException }) => {
         if (cv.includes(sNorm) || sNorm.includes(cv)) return true;
         if (sWords.length < 3) return false;
-        const cSet = new Set(cv.split(' '));
+        const cvWords = cv.split(' ').filter(w => w.length >= 2 || /\d/.test(w));
+        const cSet = new Set(cvWords);
         const hit = sWords.filter(w => cSet.has(w)).length;
-        return hit / sWords.length >= 0.7;
+        if (hit / sWords.length >= 0.7) return true;
+        // Also suppress duplicate red alert when the model quoted a shortened version of this same exception sentence.
+        if (fromException && cvWords.length >= 3) {
+          const revHit = cvWords.filter(w => sSet.has(w)).length;
+          if (revHit / cvWords.length >= 0.7) return true;
+        }
+        return false;
       });
       if (alreadyMentioned) continue;
       const dk = `${key}|${sNorm}`;
       if (seen.has(dk)) continue;
       seen.add(dk);
-      missed.push({ source, sentence: sent });
+      missed.push({ source, sentence: sent, sibling });
       if (missed.length >= maxItems) return missed;
     }
   }
