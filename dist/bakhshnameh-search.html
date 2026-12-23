@@ -67,6 +67,21 @@ details.tree summary{cursor:pointer;font-weight:bold;font-size:14px}
 .def-box{background:var(--okbg);border-right:3px solid var(--ok);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
 .ref-box{background:var(--accbg);border-right:3px solid var(--acc);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.ai-pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer;margin:6px 0}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:var(--mut);display:inline-block}
+.ai-dot.ready{background:var(--ok)}.ai-dot.starting{background:var(--warn)}.ai-dot.error{background:var(--bad)}
+.ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:10px 0}
+.ai-field{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.ai-field select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:5px 8px}
+.ai-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.ai-switch{display:flex;gap:6px;align-items:center;font-weight:bold;cursor:pointer}
+.ai-badge{font-size:12px;border-radius:6px;padding:1px 8px;border:1px solid var(--bd);color:var(--mut)}
+.ai-badge.ready{color:var(--ok);border-color:var(--ok);background:var(--okbg)}
+.ai-badge.starting{color:var(--warn);border-color:var(--warn);background:var(--warnbg)}
+.ai-badge.error{color:var(--bad);border-color:var(--bad);background:var(--badbg)}
+.model-item{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--bd);font-size:13.5px}
+.model-item:last-child{border-bottom:0}
+details.panel>summary{cursor:pointer;font-weight:bold;font-size:15px}
 </style></head><body class="home">
 <header><div class="wrap"><span class="logo" id="goHome">🔎 بخشنامه‌ها</span>
   <form class="sbox" id="f2"><input id="q2" placeholder="جستجو در بخشنامه‌ها…" autocomplete="off"><button aria-label="جستجو">🔎</button></form>
@@ -1325,6 +1340,7 @@ async function ragRequest(path, body, signal) {
 }
 
 const ragStatus = signal => ragRequest('/api/status', undefined, signal);
+const ragControl = (payload, signal) => ragRequest('/api/control', payload, signal);
 const ragAnswer = (question, sources, signal) => ragRequest('/api/answer', {
   question, sources: sources.map(({ key, label, text }) => ({ key, label, text })),
 }, signal);
@@ -1425,6 +1441,43 @@ let toolTab = 'tree', autoStatus = '';
 const st = { q: '', off: new Set(ls.get('off', [])), perFile: ls.get('perFile', false), shown: PAGE, last: null };
 const phoneMode = ['127.0.0.1', 'localhost'].includes(window.location.hostname) && window.location.protocol === 'http:';
 let answering, indexing, autoQuestion;
+let aiStatus = null, aiTimer = null, aiMsg = '';
+const stopAiPoll = () => { if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; } };
+const aiLabelState = s => ({ off: 'خاموش', starting: 'در حال بارگذاری…', ready: 'آماده', error: 'خطا' }[s] || 'نامشخص');
+const shortModel = name => String(name || '').replace(/\.gguf$/i, '').replace(/-Q\d.*$/i, '');
+function aiSummary() {
+  if (!aiStatus?.managed) return { cls: '', text: 'مدل آفلاین روی همین دستگاه' };
+  const stChat = aiStatus.runtime?.chatState || 'off';
+  if (stChat === 'ready') return { cls: 'ready', text: `آماده: ${shortModel(aiStatus.config?.chatModel)}` + (aiStatus.runtime?.embeddingState === 'ready' ? ' + معنایی' : '') };
+  if (stChat === 'starting') return { cls: 'starting', text: `در حال بارگذاری ${shortModel(aiStatus.config?.chatModel)}…` };
+  if (stChat === 'error') return { cls: 'error', text: 'خطا در مدل — تنظیم را ببین' };
+  return { cls: '', text: 'هوش مصنوعی خاموش است' };
+}
+function aiPillHtml(id = 'aiPill') {
+  if (!phoneMode || !aiStatus?.managed) return '';
+  const { cls, text } = aiSummary();
+  return `<div><button class="ai-pill" id="${id}" type="button"><span class="ai-dot ${cls}"></span><span>${esc(text)}</span><span class="mut small">· تنظیم مدل</span></button></div>`;
+}
+async function fetchAiStatus(onUpdate) {
+  if (!phoneMode) return null;
+  try {
+    aiStatus = await ragStatus();
+    if (onUpdate) onUpdate();
+    return aiStatus;
+  } catch { return null; }
+}
+function scheduleAiPoll(onTick) {
+  stopAiPoll();
+  if (!phoneMode || !aiStatus?.managed) return;
+  const rt = aiStatus.runtime || {};
+  const busy = rt.chatState === 'starting' || rt.embeddingState === 'starting' || rt.download?.active;
+  if (!busy) return;
+  aiTimer = setTimeout(async () => {
+    if (route().k !== 'set') return stopAiPoll();
+    await fetchAiStatus();
+    onTick();
+  }, 2000);
+}
 const synText = () => ls.get('synonyms', DEFAULT_SYNONYMS);
 
 function saveFeats() { ls.set('features', feats); }
@@ -1545,6 +1598,7 @@ window.addEventListener('hashchange', () => { st.shown = PAGE; render(); window.
 function render() {
   answering?.abort();
   const { k, v } = route();
+  if (k !== 'set') stopAiPoll();
   document.body.classList.toggle('home', !k || (!ix && k === 'q'));
   if (!ix && k !== 'files' && k !== 'set' && k !== 'tools') return renderHome();
   if (k === 'q' && v.trim()) return renderResults(v);
@@ -1563,6 +1617,7 @@ function renderHome() {
   const n = ix ? ix.N : 0;
   $('main').innerHTML = `<div class="hero"><h1>🔎 جستجو در بخشنامه‌ها</h1>
     <div class="mut small">${files.length ? `${files.length.toLocaleString('fa')} فایل، ${n.toLocaleString('fa')} بند — همه‌چیز ${phoneMode ? 'روی همین دستگاه' : 'فقط داخل همین مرورگر'}` : 'هیچ فایلی اضافه نشده'}</div>
+    ${aiPillHtml('homeAiPill')}
     ${ix ? `<form class="sbox" id="f1"><input id="q1" placeholder="مثلاً: حداکثر مدت تمدید ضمانت‌نامه" autocomplete="off" autofocus><button aria-label="جستجو">🔎</button></form>
       <div class="mut small">نکته: <b>«عبارت دقیق»</b> داخل گیومه · <b>ماده ۷۶</b> یا <b>تبصره ۲ ماده ۳۶</b> · غلط تایپی هم پیدا می‌شود</div>
       ${recent.length ? `<div class="chips" style="justify-content:center">${recent.slice(0, 8).map(r => `<span class="chip" data-r="${esc(r)}">${esc(r)}</span>`).join('')}</div>` : ''}
@@ -1574,6 +1629,7 @@ function renderHome() {
     ${files.length ? '' : `<div class="drop" id="drop">فایل‌ها را اینجا رها کن</div><p class="mut small">فایل‌ها از روی دستگاه خوانده می‌شوند و جایی فرستاده نمی‌شوند.
       بعد از اولین بار در حافظه‌ی همین مرورگر می‌مانند و لازم نیست دوباره اضافه کنی.</p>`}</div>`;
   const f1 = $('f1'); if (f1) f1.onsubmit = e => { e.preventDefault(); doSearch($('q1').value); };
+  if ($('homeAiPill')) $('homeAiPill').onclick = () => go('#set');
   document.querySelectorAll('[data-r]').forEach(c => { c.onclick = () => doSearch(c.dataset.r); });
   if ($('homeAuto')) $('homeAuto').onclick = () => runAllSmartPipelines($('autoHomeMsg'));
   if ($('homeTools')) $('homeTools').onclick = () => go('#tools');
@@ -1698,8 +1754,11 @@ function renderResults(q) {
   const pqq = prepQuery(ix, pq.text, syn);
   const fixNote = pqq.fixes.length || pqq.via.length ? `<div class="fix">${pqq.fixes.length ? `🔤 نتیجه برای ${pqq.fixes.map(f => `<b>${esc(f.to)}</b> (به‌جای «${esc(f.from)}»)`).join('، ')}` : ''}
     ${pqq.via.length ? `<span class="mut small">${pqq.fixes.length ? ' · ' : ''}هم‌معنی: ${pqq.via.map(v => `«${esc((syn.labels && syn.labels.get(v.raw)) || v.raw)}» ← ${v.alt.map(a => esc((syn.labels && syn.labels.get(a)) || a)).join(' / ')}`).join('، ')}</span>` : ''}</div>` : '';
+  const aiOff = phoneMode && aiStatus?.managed && !aiStatus.config?.chatEnabled;
+  const aiMeta = aiSummary();
   $('main').innerHTML = (phoneMode ? `<section class="panel answer-panel"><h3>پاسخ مستند</h3>
-    <button class="pri" id="askLocal">پاسخ از بخشنامه‌ها</button> <span class="mut small">مدل آفلاین روی همین دستگاه</span>
+    <div class="ai-row"><button class="${aiOff ? '' : 'pri'}" id="askLocal">${aiOff ? 'پاسخ از بخشنامه‌ها (خاموش)' : 'پاسخ از بخشنامه‌ها'}</button>
+    <button type="button" id="openAiSet">🤖 ${esc(aiMeta.text)} · تنظیم</button></div>
     <div id="answerLocal" aria-live="polite"></div></section>` : '') + fixNote + ruleHitHtml + directHtml + phraseNote + `
     <div class="stats">${res.length && !(dr.onlyRef && direct.length) ? `${list.length.toLocaleString('fa')} نتیجه${st.off.size ? ` (از ${res.length.toLocaleString('fa')})` : ''} در ${fileN.toLocaleString('fa')} فایل — ${Math.max(1, Math.round(ms)).toLocaleString('fa')} میلی‌ثانیه` : ''}</div>
     ${res.length && !(dr.onlyRef && direct.length) ? `<div class="chips">${files.map(f => f.title).filter(t => counts[t]).map(t => `<span class="chip ${st.off.has(t) ? 'off' : 'on'}" data-file="${esc(t)}">${esc(t)} (${counts[t].toLocaleString('fa')})</span>`).join('')}
@@ -1710,9 +1769,10 @@ function renderResults(q) {
   const pf = $('perFile'); if (pf) pf.onclick = () => { st.perFile = !st.perFile; ls.set('perFile', st.perFile); render(); };
   const more = $('more'); if (more) more.onclick = () => { st.shown += PAGE; renderResults(q); };
   if (phoneMode) {
+    if ($('openAiSet')) $('openAiSet').onclick = () => go('#set');
     const ask = $('askLocal');
-    ask.onclick = () => askLocal(q, direct, res, dr.onlyRef, pq.phrases.length > 0);
-    const shouldAsk = autoQuestion === q && !dr.onlyRef && !pq.phrases.length;
+    ask.onclick = () => (aiOff ? go('#set') : askLocal(q, direct, res, dr.onlyRef, pq.phrases.length > 0));
+    const shouldAsk = !aiOff && autoQuestion === q && !dr.onlyRef && !pq.phrases.length;
     autoQuestion = undefined;
     if (shouldAsk) ask.onclick();
   }
@@ -1984,20 +2044,132 @@ function renderFiles() {
 }
 
 // ---------------------------------------------------------------- تنظیمات
-function renderSettings() {
-  document.body.classList.remove('home');
-  $('main').innerHTML = `<div class="panel"><h3>⚡ قابلیت‌های هوشمند (فعال / غیرفعال)</h3>
+function aiPanelHtml() {
+  if (!phoneMode) return '';
+  if (!aiStatus) return `<div class="panel"><h3>🤖 هوش مصنوعی و مدل‌ها</h3><p class="mut small">در حال بررسی سرویس محلی Termux…</p></div>`;
+  if (!aiStatus.managed) {
+    return `<div class="panel"><h3>🤖 هوش مصنوعی و مدل‌ها</h3><p class="mut small">مدل‌های بیرونی فعال هستند: پاسخ‌گو ${aiStatus.chat ? '✅ آماده' : '⛔ خاموش'} · معنایی ${aiStatus.embedding ? '✅ آماده' : '⛔ خاموش'}.</p></div>`;
+  }
+  const cfg = aiStatus.config || {};
+  const rt = aiStatus.runtime || {};
+  const dl = rt.download || {};
+  const models = aiStatus.models || [];
+  const catalog = aiStatus.catalog || [];
+  const modelOptions = (kind, selected) => {
+    const filtered = models.filter(m => kind === 'embedding' ? /embed/i.test(m.name) : !/embed/i.test(m.name));
+    const list = filtered.length ? filtered : models;
+    const names = [...new Set([...(selected ? [selected] : []), ...list.map(m => m.name)])];
+    if (!names.length) return `<option value="">مدلی دانلود نشده</option>`;
+    return names.map(name => {
+      const found = models.find(m => m.name === name);
+      const sz = found ? ` (${(found.size / 1073741824).toFixed(1)} GB)` : ' (نصب نشده)';
+      return `<option value="${esc(name)}" ${name === selected ? 'selected' : ''}>${esc(name)}${sz}</option>`;
+    }).join('');
+  };
+  const optList = (vals, cur, suffix = '') => vals.map(v => `<option value="${v}" ${Number(cur) === v ? 'selected' : ''}>${v.toLocaleString('fa')}${suffix}</option>`).join('');
+  return `<div class="panel" id="aiPanel"><h3>🤖 هوش مصنوعی و مدل‌ها</h3>
+    <div class="ai-row">
+      <span class="ai-badge ${esc(rt.chatState)}">پاسخ‌گو: ${esc(aiLabelState(rt.chatState))}</span>
+      <span class="ai-badge ${esc(rt.embeddingState)}">جستجوی معنایی: ${esc(aiLabelState(rt.embeddingState))}</span>
+      ${!aiStatus.llamaAvailable ? '<span class="ai-badge error">llama-server نصب نیست</span>' : ''}
+    </div>
+    ${!aiStatus.llamaAvailable ? '<p class="err small">یک بار در Termux اجرا کن: <code>bash phone/termux.sh setup</code></p>' : ''}
+    ${rt.chatError ? `<p class="err small">پاسخ‌گو: ${esc(rt.chatError)}</p>` : ''}
+    ${rt.embeddingError ? `<p class="err small">معنایی: ${esc(rt.embeddingError)}</p>` : ''}
+    <div class="ai-row">
+      <label class="ai-switch"><input type="checkbox" id="aiChatOn" ${cfg.chatEnabled ? 'checked' : ''}> فعال‌بودن هوش مصنوعی (پاسخ مستند)</label>
+      <label class="ai-switch"><input type="checkbox" id="aiEmbOn" ${cfg.embeddingEnabled ? 'checked' : ''}> فعال‌بودن جستجوی معنایی (Embedding)</label>
+    </div>
+    <div class="ai-grid">
+      <label class="ai-field">مدل پاسخ‌گو<select id="aiChatModel">${modelOptions('chat', cfg.chatModel)}</select></label>
+      <label class="ai-field">مدل معنایی<select id="aiEmbModel">${modelOptions('embedding', cfg.embeddingModel)}</select></label>
+      <label class="ai-field">حافظهٔ کانتکست<select id="aiCtx">${optList([1024, 2048, 4096], cfg.ctxSize, ' توکن')}</select></label>
+      <label class="ai-field">تعداد ترد CPU<select id="aiThreads">${optList([2, 4, 6, 8], cfg.threads)}</select></label>
+      <label class="ai-field">حداکثر طول پاسخ<select id="aiMaxTok">${optList([200, 350, 500], cfg.maxTokens, ' توکن')}</select></label>
+    </div>
+    <div class="ai-row">
+      <button class="pri" id="aiSave">اعمال و اجرا</button>
+      <button id="aiStop">توقف کامل (آزادکردن رم)</button>
+      <button id="aiRefresh">↻ تازه‌سازی</button>
+      <span class="mut small" id="aiMsg">${esc(aiMsg)}</span>
+    </div>
+    <details style="margin-top:8px" ${!models.length || dl.active || dl.error ? 'open' : ''}>
+      <summary><b>⬇ دانلود یا مدیریت مدل‌ها (${models.length.toLocaleString('fa')} نصب‌شده)</b></summary>
+      ${dl.active ? `<div class="bar"><i style="width:${dl.percent || 0}%"></i></div>
+        <div class="ai-row small"><span>${esc(dl.message || 'در حال دانلود…')} ${dl.percent ? `(${dl.percent.toLocaleString('fa')}٪)` : ''}</span>
+        <button id="aiDlCancel">لغو دانلود</button></div>`
+        : dl.error ? `<p class="err small">${esc(dl.error)}</p>`
+        : dl.message ? `<p class="mut small">${esc(dl.message)}</p>` : ''}
+      <div>${catalog.map(m => `<div class="model-item">
+        <span><b>${esc(m.label)}</b><br><span class="mut small">${esc(m.name)} · ${esc(m.sizeLabel)}</span></span>
+        <span>${m.installed ? '<span class="ai-badge ready">نصب‌شده</span>'
+          : `<button data-dl="${esc(m.id)}" ${dl.active ? 'disabled' : ''}>⬇ دانلود</button>`}</span>
+      </div>`).join('')}</div>
+      <p class="mut small">مسیر ذخیره: <code>${esc(aiStatus.modelDir || '')}</code> — هر فایل <code>.gguf</code> دیگری را هم در این پوشه بگذاری در فهرست بالا می‌آید.</p>
+    </details>
+  </div>`;
+}
+
+function refreshAiPanel() {
+  const slot = $('aiPanelSlot');
+  if (!slot) return;
+  slot.innerHTML = aiPanelHtml();
+  bindAiPanel();
+}
+
+function bindAiPanel() {
+  if (!phoneMode || !aiStatus?.managed) return;
+  const runControl = async (payload, okText) => {
+    aiMsg = 'در حال اعمال…';
+    const msgEl = $('aiMsg'); if (msgEl) msgEl.textContent = aiMsg;
+    try {
+      aiStatus = await ragControl(payload);
+      aiMsg = okText;
+    } catch (err) {
+      aiMsg = err.message || 'خطا در ارتباط با سرویس محلی.';
+    }
+    if (route().k === 'set') refreshAiPanel();
+  };
+  const save = $('aiSave');
+  if (save) save.onclick = () => runControl({
+    action: 'save',
+    config: {
+      chatEnabled: $('aiChatOn').checked,
+      chatModel: $('aiChatModel').value,
+      embeddingEnabled: $('aiEmbOn').checked,
+      embeddingModel: $('aiEmbModel').value,
+      ctxSize: Number($('aiCtx').value),
+      threads: Number($('aiThreads').value),
+      maxTokens: Number($('aiMaxTok').value),
+    },
+  }, 'تنظیمات ذخیره شد.');
+  const stop = $('aiStop');
+  if (stop) stop.onclick = () => runControl({ action: 'stop' }, 'مدل‌ها متوقف شدند و رم آزاد شد.');
+  const ref = $('aiRefresh');
+  if (ref) ref.onclick = async () => { aiMsg = ''; await fetchAiStatus(); if (route().k === 'set') refreshAiPanel(); };
+  const cancel = $('aiDlCancel');
+  if (cancel) cancel.onclick = () => runControl({ action: 'cancel_download' }, 'درخواست لغو ارسال شد.');
+  $('main').querySelectorAll('[data-dl]').forEach(b => {
+    b.onclick = () => runControl({ action: 'download', id: b.dataset.dl }, 'دانلود شروع شد…');
+  });
+  scheduleAiPoll(() => { if (route().k === 'set') refreshAiPanel(); });
+}
+
+function renderSettingsView() {
+  $('main').innerHTML = `<div id="aiPanelSlot">${aiPanelHtml()}</div>` +
+    `<details class="panel" id="advFeats" ${!phoneMode ? 'open' : ''}><summary>⚡ ابزارهای هوشمند و تنظیمات جستجو (${FEATURE_META.length.toLocaleString('fa')} گزینه)</summary>
     <p class="mut small">هر قابلیتی را که نمی‌خواهی خاموش کن؛ تغییرات بلافاصله ذخیره می‌شوند.</p>
     <div class="feat-grid">${FEATURE_META.map(([k, title, desc]) => `<label class="feat-item"><input type="checkbox" data-feat="${k}" ${feats[k] ? 'checked' : ''}><span><b>${esc(title)}</b><span class="mut small">${esc(desc)}</span></span></label>`).join('')}</div>
-    <p><button class="auto-btn" id="setAuto">⚡ ذخیره و پردازش خودکار</button> <span id="autoSetMsg" class="mut small">${esc(autoStatus)}</span></p></div>
+    <p><button class="auto-btn" id="setAuto">⚡ ذخیره و پردازش خودکار</button> <span id="autoSetMsg" class="mut small">${esc(autoStatus)}</span></p></details>
     <div class="panel"><h3>⚙ کلمه‌های هم‌معنی</h3>
     <p class="mut small">هر خط یک گروه، با «،» جدا شده. هر کلمه‌ی گروه جستجو شود، بقیه هم پیدا می‌شوند.</p>
-    <textarea id="syn" rows="12">${esc(synText())}</textarea>
+    <textarea id="syn" rows="10">${esc(synText())}</textarea>
     <p><button class="pri" id="synSave">ذخیره</button> <button id="synReset">برگرداندن به پیش‌فرض</button> <span id="synMsg" class="mut small"></span></p></div>
     <div class="panel"><h3>💡 پیشنهاد هم‌معنی از خود متن</h3>
     <p><button id="sugGo" ${ix ? '' : 'disabled'}>پیدا کردن پیشنهادها</button></p><div id="sugBox"></div></div>
     <div class="panel"><h3>درباره</h3><p class="mut small">همه‌ی کار داخل همین صفحه انجام می‌شود و بدون اینترنت کار می‌کند. ذخیره‌سازی: ${db.ok ? 'حافظه‌ی همین مرورگر' : '<span class="err">در دسترس نیست</span>'}.</p></div>`;
 
+  bindAiPanel();
   $('main').querySelectorAll('[data-feat]').forEach(chk => {
     chk.onchange = () => { feats[chk.dataset.feat] = chk.checked; saveFeats(); st.last = null; };
   });
@@ -2026,6 +2198,12 @@ function renderSettings() {
   $('synReset').onclick = () => { if (!confirm('هم‌معنی‌ها به حالت پیش‌فرض برگردد؟')) return; try { localStorage.removeItem('synonyms'); } catch (e) {} renderSettings(); syn = parseSynonyms(synText()); st.last = null; };
 }
 
+function renderSettings() {
+  document.body.classList.remove('home');
+  renderSettingsView();
+  if (phoneMode) fetchAiStatus(() => { if (route().k === 'set') refreshAiPanel(); });
+}
+
 // ---------------------------------------------------------------- شروع
 async function init() {
   $('f2').onsubmit = e => { e.preventDefault(); doSearch($('q2').value); };
@@ -2051,6 +2229,7 @@ async function init() {
   }
   files.sort((a, b) => a.title.localeCompare(b.title, 'fa'));
   rebuild(); render();
+  if (phoneMode) fetchAiStatus(() => { if (!route().k) renderHome(); });
 }
 init();
 

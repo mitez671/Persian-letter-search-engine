@@ -67,6 +67,21 @@ details.tree summary{cursor:pointer;font-weight:bold;font-size:14px}
 .def-box{background:var(--okbg);border-right:3px solid var(--ok);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
 .ref-box{background:var(--accbg);border-right:3px solid var(--acc);padding:6px 8px;margin:6px 0;font-size:13px;border-radius:4px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.ai-pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:4px 12px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer;margin:6px 0}
+.ai-dot{width:8px;height:8px;border-radius:50%;background:var(--mut);display:inline-block}
+.ai-dot.ready{background:var(--ok)}.ai-dot.starting{background:var(--warn)}.ai-dot.error{background:var(--bad)}
+.ai-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:10px 0}
+.ai-field{display:flex;flex-direction:column;gap:3px;font-size:13px}
+.ai-field select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:5px 8px}
+.ai-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.ai-switch{display:flex;gap:6px;align-items:center;font-weight:bold;cursor:pointer}
+.ai-badge{font-size:12px;border-radius:6px;padding:1px 8px;border:1px solid var(--bd);color:var(--mut)}
+.ai-badge.ready{color:var(--ok);border-color:var(--ok);background:var(--okbg)}
+.ai-badge.starting{color:var(--warn);border-color:var(--warn);background:var(--warnbg)}
+.ai-badge.error{color:var(--bad);border-color:var(--bad);background:var(--badbg)}
+.model-item{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:7px 0;border-bottom:1px solid var(--bd);font-size:13.5px}
+.model-item:last-child{border-bottom:0}
+details.panel>summary{cursor:pointer;font-weight:bold;font-size:15px}
 </style></head><body class="home">
 <header><div class="wrap"><span class="logo" id="goHome">🔎 بخشنامه‌ها</span>
   <form class="sbox" id="f2"><input id="q2" placeholder="جستجو در بخشنامه‌ها…" autocomplete="off"><button aria-label="جستجو">🔎</button></form>

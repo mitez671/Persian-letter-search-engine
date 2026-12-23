@@ -186,6 +186,7 @@ async function ragRequest(path, body, signal) {
 }
 
 export const ragStatus = signal => ragRequest('/api/status', undefined, signal);
+export const ragControl = (payload, signal) => ragRequest('/api/control', payload, signal);
 export const ragAnswer = (question, sources, signal) => ragRequest('/api/answer', {
   question, sources: sources.map(({ key, label, text }) => ({ key, label, text })),
 }, signal);
