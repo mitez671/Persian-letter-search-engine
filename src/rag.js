@@ -48,7 +48,7 @@ export function collectSources(index, ranked, includeSiblings = true, opts = {})
     amendmentNotes = null, // Map<targetId, string> فقط موارد تأییدشدهٔ کاربر
   } = opts || {};
   const qTerms = query ? tokens(query, { pairs: false }) : [];
-  const sources = [], neighbors = [], refLinked = [], defLinked = [], top = ranked.slice(0, 2);
+  const sources = [], neighbors = [], refLinked = [], defLinked = [], top = ranked.slice(0, 3);
   const seen = new Set();
 
   for (const id of top) {

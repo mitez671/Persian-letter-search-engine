@@ -23,9 +23,18 @@ function headingLevel(style, t) {
 
 /** سربرگ خراب PDF: همان کلمه‌ها یک بار هم وارونه در خط آمده‌اند (مثل «اعتبارات ... تارابتعا») */
 const garbled = t => {
+  if (/^(ماده|تبصره|بند|فصل|بخش)\b/.test(t)) return false;
   const flat = t.replace(/\s+/g, '');
-  if (flat.length < 30) return false;
-  for (let i = 0; i + 6 <= flat.length; i += 3) { const w = flat.slice(i, i + 6); if (flat.includes([...w].reverse().join('')) && [...w].reverse().join('') !== w) return true; }
+  if (flat.length < 24 || flat.length > 140) return false;
+  // فقط سربرگ‌های تکراری/وارونهٔ واقعی PDF (مثل «سیاستهاوضوابط...طباوضویاهتسیاس»)، نه متن عادی بخشنامه
+  const rev = [...flat].reverse().join('');
+  let hits = 0;
+  for (let i = 0; i + 8 <= flat.length; i += 4) {
+    const w = flat.slice(i, i + 8);
+    if (w !== [...w].reverse().join('') && rev.includes(w)) {
+      if (++hits >= 2) return true;
+    }
+  }
   return false;
 };
 
