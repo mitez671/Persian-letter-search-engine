@@ -1195,9 +1195,8 @@ function semanticIds(vector, vectors, { useBinary = false } = {}) {
 
 function rankSources(direct, keyword, semantic) {
   const scores = new Map();
-  for (const list of [keyword, semantic]) {
-    list.slice(0, 20).forEach((id, rank) => scores.set(id, (scores.get(id) || 0) + 1 / (15 + rank)));
-  }
+  keyword.slice(0, 20).forEach((id, rank) => scores.set(id, (scores.get(id) || 0) + 1.5 / (15 + rank)));
+  semantic.slice(0, 20).forEach((id, rank) => scores.set(id, (scores.get(id) || 0) + 0.7 / (15 + rank)));
   const fused = [...scores].sort((a, b) => b[1] - a[1]).map(([id]) => id);
   return [...new Set([...direct, ...fused])];
 }
@@ -1347,7 +1346,9 @@ function diagnoseAnswer(data, sources, question = '') {
     }
     if (qCore.length >= 2) {
       const srcToks = new Set(tokens(`${source.text} ${source.label || ''}`, { pairs: false }));
-      if (!qCore.some(t => srcToks.has(t))) {
+      const hitCount = qCore.filter(t => srcToks.has(t)).length;
+      const minHits = qCore.length >= 4 ? Math.ceil(qCore.length * 0.45) : 1;
+      if (hitCount < minHits) {
         rejected.push({ claim, reason: 'topic_mismatch', source });
         continue;
       }
